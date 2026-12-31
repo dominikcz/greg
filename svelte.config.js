@@ -1,14 +1,17 @@
+import path from 'node:path';
 import { mdsvex, escapeSvelte } from 'mdsvex'
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import { createHighlighter } from 'shiki';
 import { rehypeTocPlaceholder } from './src/lib/MarkdownDocs/rehypeToc.js';
-import { remarkContainers, rehypeContainers } from './src/lib/MarkdownDocs/remarkContainers.js';
+import { remarkContainers, rehypeContainers, isolateContainers } from './src/lib/MarkdownDocs/remarkContainers.js';
 import rehypeCodeGroup from './src/lib/MarkdownDocs/rehypeCodeGroup.js';
 import rehypeCodeTitle from './src/lib/MarkdownDocs/rehypeCodeTitle.js';
 import { remarkCodeMeta } from './src/lib/MarkdownDocs/remarkCodeMeta.js';
 import { remarkImports } from './src/lib/MarkdownDocs/remarkImports.js';
 import { remarkGlobalComponents } from './src/lib/MarkdownDocs/remarkGlobalComponents.js';
+import { remarkCompiledAssets } from './src/lib/MarkdownDocs/remarkCompiledAssets.js';
+import { loadGregConfig } from './src/lib/MarkdownDocs/loadGregConfig.js';
 import { remarkCustomAnchors } from './src/lib/MarkdownDocs/remarkCustomAnchors.js';
 import { remarkInlineAttrs } from './src/lib/MarkdownDocs/remarkInlineAttrs.js';
 import { remarkFlexRow } from './src/lib/MarkdownDocs/remarkFlexRow.js';
@@ -33,7 +36,9 @@ const shikiThemes = {
 };
 const shikiDefaultLang = 'txt';
 const markdownSourceRoot = process.cwd();
-const markdownDocsDir = 'docs';
+// The same docs folder as the Vite plugins use; builds of older versions pass their own.
+const configuredDocsDir = [process.env.GREG_DOCS_DIR || (await loadGregConfig().catch(() => ({}))).srcDir || 'docs'].flat()[0];
+const markdownDocsDir = path.relative(markdownSourceRoot, path.resolve(markdownSourceRoot, configuredDocsDir)).replace(/\\/g, '/') || 'docs';
 const shikiLangAliases = {
 	js: 'javascript',
 	ts: 'typescript',
@@ -110,6 +115,7 @@ const mdsvexOptions = {
 		remarkCodeMeta,
 		remarkContainers,
 		[remarkImports, { sourceRoot: markdownSourceRoot, docsDir: markdownDocsDir }],
+		[remarkCompiledAssets, { sourceRoot: markdownSourceRoot, docsDir: markdownDocsDir }],
 		remarkCustomAnchors,
 		...(gregConfig.markdown.math ? [remarkMathToHtml] : []),
 		remarkEscapeSvelte,
@@ -137,7 +143,14 @@ const mdsvexOptions = {
 /** @type {import("@sveltejs/vite-plugin-svelte").SvelteConfig} */
 export default {
 	extensions: ['.svelte', '.svx', '.md'],
-	preprocess: mdsvex({ extensions: ['.svx', '.md'], ...mdsvexOptions }),
+	preprocess: [
+		{
+			name: 'greg:isolate-containers',
+			markup: ({ content, filename }) =>
+				/\.(?:md|svx)$/.test(filename ?? '') ? { code: isolateContainers(content) } : undefined,
+		},
+		mdsvex({ extensions: ['.svx', '.md'], ...mdsvexOptions }),
+	],
 	compilerOptions: {
 		// Use injected CSS so that component styles are included in JS output.
 		// This avoids virtual CSS module loading failures when the package

@@ -3,7 +3,13 @@ title: Strona główna
 renderer: mdsvex
 ---
 
-Greg nie używa layoutów opartych wyłącznie o frontmatter. Do budowy strony głównej używa się bezpośrednio komponentów `<Hero>` i `<Features>`.
+Stronę główną można zrobić na dwa sposoby:
+
+- **`layout: home` we frontmatter**, z ustawieniami `hero` i `features`, jak w VitePress.
+  Markdown pod frontmatter wyświetla się pod sekcją `features`. Tak zaczyna nowy projekt.
+- **Komponenty `<Hero>` i `<Features>`** wewnątrz strony, gdy potrzeba więcej swobody.
+  Strona wymaga [`renderer: mdsvex`](/guide/using-svelte), bo ich ustawienia to
+  wyrażenia Svelte.
 
 Dla tych komponentów nie ma skrótu w stylu `::: ...`; używaj tagów komponentów.
 

@@ -236,7 +236,7 @@ search: {
 }
 ```
 
-See the [Getting started guide](/docs/guide/getting-started) for the required Vite plugin
+See the [Getting started guide](/guide/getting-started) for the required Vite plugin
 (`vitePluginAiServer`) and the production AI server setup.
 
 ### AI runtime storage

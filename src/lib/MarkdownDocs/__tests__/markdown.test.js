@@ -5,7 +5,8 @@ import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import rehypeStringify from 'rehype-stringify';
-import { remarkImportsBrowser } from '../remarkImportsBrowser.js';
+import { remarkImportsBrowser, resolveLinkUrl } from '../remarkImportsBrowser.js';
+import { isolateContainers } from '../remarkContainers.js';
 
 const importsFixtureOptions = {
 	sourceRoot: path.join(process.cwd(), 'src/lib/MarkdownDocs/__tests__/fixtures'),
@@ -751,5 +752,96 @@ describe('remarkImportsBrowser — link normalization', () => {
 			docsPrefix: '/docs',
 		});
 		expect(html).toContain('href="https://vitepress.dev"');
+	});
+});
+
+describe('remarkImportsBrowser — image URLs', () => {
+	const render = async (/** @type {string} */ markdown, siteBase = '/greg/') =>
+		String(
+			await unified()
+				.use(remarkParse)
+				.use(remarkImportsBrowser, {
+					baseUrl: `${siteBase}guide/index.md`,
+					docsPrefix: siteBase.replace(/\/$/, ''),
+					siteBase,
+				})
+				.use(remarkRehype, { allowDangerousHtml: true })
+				.use(rehypeStringify, { allowDangerousHtml: true })
+				.process(markdown),
+		);
+
+	it.each([
+		['/logo.svg', '/greg/logo.svg'],
+		['/greg/logo.svg', '/greg/logo.svg'],
+		['./images/a.png', '/greg/guide/images/a.png'],
+		['../a.png', '/greg/a.png'],
+		['https://example.com/a.png', 'https://example.com/a.png'],
+	])('resolves %s in Markdown and in HTML', async (url, expected) => {
+		expect(await render(`![a](${url})`)).toContain(`src="${expected}"`);
+		expect(await render(`<img alt="a > b" src="${url}">`)).toContain(`src="${expected}"`);
+	});
+
+	it('resolves srcset, poster and images inside links', async () => {
+		const html = await render(
+			'<picture><source srcset="/a.png 1x, /b.png 2x"></picture>\n\n<video poster="/p.png"></video>\n\n[![a](/c.png)](./x.md)',
+		);
+		expect(html).toContain('srcset="/greg/a.png 1x, /greg/b.png 2x"');
+		expect(html).toContain('poster="/greg/p.png"');
+		expect(html).toContain('<a href="/greg/guide/x"><img src="/greg/c.png"');
+	});
+
+	it('changes neither code nor other attributes', async () => {
+		const html = await render('`<img src="/a.png">`\n\n<a href="/a.png" data-src="/a.png">x</a>');
+		expect(html).not.toContain('/greg/');
+	});
+
+	it('keeps root-relative URLs when the site has no base', async () => {
+		expect(await render('![a](/logo.svg)', '/')).toContain('src="/logo.svg"');
+	});
+
+	it('gives <Image> a tag that browsers do not turn into <img>', async () => {
+		const html = await render(
+			'<Image\n  src="/l.svg"\n  dark="/d.svg"\n  width={24}\n/>\n<Image src="/x.svg" /> text',
+		);
+		expect(html.replace(/\s+/g, ' ')).toContain('<greg-image src="/greg/l.svg" dark="/greg/d.svg" width="24"></greg-image>');
+		expect(html).toContain('<greg-image src="/greg/x.svg"></greg-image> text');
+	});
+});
+
+describe('isolateContainers', () => {
+	const render = (/** @type {string} */ markdown) => processMarkdown(isolateContainers(markdown));
+
+	it.each([
+		['text before a table', '::: details Title\nSome **text**\n\n| a |\n| - |\n| 1 |\n\nEnd **bold**.\n:::\nAfter'],
+		['a list right before the end', '::: details Title\n- one\n- two\n:::\nAfter'],
+	])('recognizes a container with %s', async (_name, markdown) => {
+		const html = await render(markdown);
+		expect(html).toContain('<summary class="custom-block-title">Title</summary>');
+		expect(html).not.toContain(':::');
+		expect(html).toMatch(/<\/details>\s*<p>After<\/p>/);
+	});
+
+	it('recognizes containers inside each other', async () => {
+		const html = await render('::: details Outer\n::: tip Inner\ntext\n:::\n:::');
+		expect(html).toMatch(/<details.*Outer.*<div class="custom-block tip">.*Inner.*text.*<\/div>\s*<\/details>/s);
+		expect(html).not.toContain(':::');
+	});
+
+	it('does not touch code or text that is already apart', () => {
+		for (const markdown of ['a\n```md\n::: tip\nx\n:::\n```\nb', '::: tip\n\nx\n\n:::\n', 'a ::: b\n::: unknown\nc']) {
+			expect(isolateContainers(markdown)).toBe(markdown);
+		}
+	});
+});
+
+describe('resolveLinkUrl', () => {
+	it.each([
+		['/guide', '/sub', '/sub/guide'],
+		['/guide#a', '/sub/__versions/1.0/', '/sub/__versions/1.0/guide#a'],
+		['/docs/guide.md', '/sub/__versions/1.0/docs', '/sub/__versions/1.0/docs/guide'],
+		['/docs/guide', '/sub/docs', '/sub/docs/guide'],
+		['./b.md', '/sub/docs', '/sub/docs/x/b'],
+	])('%s under %s', (url, prefix, expected) => {
+		expect(resolveLinkUrl(url, '/sub/docs/x/', prefix, '/sub/')).toBe(expected);
 	});
 });

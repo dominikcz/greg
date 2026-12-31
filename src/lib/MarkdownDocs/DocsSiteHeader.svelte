@@ -2,20 +2,17 @@
 	import Languages from "@lucide/svelte/icons/languages";
 	import Sun from "@lucide/svelte/icons/sun";
 	import Moon from "@lucide/svelte/icons/moon";
+	import Menu from "@lucide/svelte/icons/menu";
+	import X from "@lucide/svelte/icons/x";
 	import SocialLink from "../components/SocialLink.svelte";
 	import DocsVersionSwitcher from "./DocsVersionSwitcher.svelte";
-	import { withBase } from "./common";
+	import { withBase, withBaseImage } from "./common";
+	import { getDocsHref } from "./docsHref";
+	import { EXTERNAL_RE, flatItems, type NavItem } from "./navItems";
 
 	type VersionOption = {
 		version: string;
 		title: string;
-	};
-
-	type NavItem = {
-		text: string;
-		link?: string;
-		target?: string;
-		items?: NavItem[];
 	};
 
 	type Props = {
@@ -48,30 +45,17 @@
 		onOpenSearch: () => void;
 		showAiButton?: boolean;
 		onOpenAiPage?: () => void;
+		/** Show the button that opens the navigation drawer on small screens. */
+		showMenuButton?: boolean;
+		menuOpen?: boolean;
+		menuLabel?: string;
+		/** Id of the drawer, for assistive technology. */
+		menuId?: string;
+		menuButton?: HTMLButtonElement;
+		onToggleMenu?: () => void;
 	};
 
-	const EXTERNAL_RE = /^(?:[a-z][a-z\d+\-.]*:|\/\/{2})/i;
 	let openDropdownIdx: number | null = $state(null);
-
-	type FlatItem =
-		| { kind: "divider" }
-		| { kind: "header"; item: NavItem; depth: number }
-		| { kind: "link"; item: NavItem; depth: number };
-
-	function flatItems(items: NavItem[], depth = 0): FlatItem[] {
-		const out: FlatItem[] = [];
-		for (const it of items) {
-			if (it.items?.length) {
-				if (depth === 0 && out.length > 0)
-					out.push({ kind: "divider" });
-				out.push({ kind: "header", item: it, depth });
-				out.push(...flatItems(it.items, depth + 1));
-			} else {
-				out.push({ kind: "link", item: it, depth });
-			}
-		}
-		return out;
-	}
 
 	let {
 		srcDir,
@@ -100,7 +84,14 @@
 		onOpenSearch,
 		showAiButton = false,
 		onOpenAiPage,
+		showMenuButton = false,
+		menuOpen = false,
+		menuLabel = "Menu",
+		menuId,
+		menuButton = $bindable(),
+		onToggleMenu = () => {},
 	}: Props = $props();
+	const docsHref = getDocsHref();
 
 	function resolveLogoSrc(
 		img:
@@ -111,9 +102,9 @@
 		t: "light" | "dark",
 	): string {
 		if (!img) return withBase(t === "dark" ? "/favicon-dark.svg" : "/favicon-light.svg");
-		if (typeof img === "string") return img;
-		if ("src" in img) return img.src;
-		return t === "dark" ? img.dark : img.light;
+		if (typeof img === "string") return withBaseImage(img);
+		if ("src" in img) return withBaseImage(img.src);
+		return withBaseImage(t === "dark" ? img.dark : img.light);
 	}
 
 	const resolvedTitle = $derived(siteTitle === undefined ? mainTitle : siteTitle);
@@ -136,6 +127,23 @@
 />
 <header class="site-header">
 	<div class="header-left">
+		{#if showMenuButton}
+			<button
+				bind:this={menuButton}
+				class="menu-toggle"
+				type="button"
+				aria-label={menuLabel}
+				title={menuLabel}
+				aria-expanded={menuOpen}
+				aria-controls={menuId}
+				onclick={onToggleMenu}
+			>
+				{#if menuOpen}<X size={20} aria-hidden="true" />{:else}<Menu
+						size={20}
+						aria-hidden="true"
+					/>{/if}
+			</button>
+		{/if}
 		<a
 			href={withBase(srcDir || "/")}
 			class="site-title"
@@ -152,7 +160,7 @@
 				style={`background-image: url(${logoSrc})`}
 			></span>
 			{#if resolvedTitle !== false}
-				{resolvedTitle}
+				<span class="site-title-text">{resolvedTitle}</span>
 			{/if}
 		</a>
 		{#if version}
@@ -198,7 +206,7 @@
 								{:else if ri.kind === "header"}
 									{#if ri.item.link}
 										<a
-									href={ri.item.link ? withBase(ri.item.link) : "#"}
+									href={ri.item.link ? docsHref(ri.item.link) : "#"}
 											class="nav-dropdown-group"
 											class:nav-dropdown-group--nested={ri.depth >
 												0}
@@ -234,7 +242,7 @@
 									{/if}
 								{:else}
 									<a
-								href={ri.item.link ? withBase(ri.item.link) : "#"}
+								href={ri.item.link ? docsHref(ri.item.link) : "#"}
 										class="nav-dropdown-item"
 										class:nav-dropdown-item--nested={ri.depth >
 											0}
@@ -269,7 +277,7 @@
 				</div>
 			{:else}
 				<a
-					href={item.link ? withBase(item.link) : "#"}
+					href={item.link ? docsHref(item.link) : "#"}
 					class="nav-link"
 					target={item.target ??
 						(item.link && EXTERNAL_RE.test(item.link)
@@ -734,8 +742,53 @@
 		}
 	}
 
+	.menu-toggle {
+		display: none;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		width: 2.25rem;
+		height: 2.25rem;
+		margin-left: -0.5rem;
+		padding: 0;
+		border: none;
+		border-radius: 6px;
+		background: none;
+		color: var(--greg-color);
+		cursor: pointer;
+
+		&:hover {
+			background: var(--greg-menu-hover-background);
+		}
+	}
+
 	@media (max-width: 900px) {
+		.menu-toggle {
+			display: inline-flex;
+		}
+
+		/* Both are in the drawer. */
+		.header-nav,
+		.header-social-links {
+			display: none;
+		}
+
+		.header-left {
+			flex-shrink: 1;
+			min-width: 0;
+		}
+
+		.site-title {
+			min-width: 0;
+		}
+
+		.site-title-text {
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
 		.header-right {
+			flex-shrink: 0;
 			max-width: none;
 			gap: 0.45rem;
 		}
@@ -754,7 +807,7 @@
 			padding: 0.38rem 0.55rem;
 		}
 
-		.search-trigger-hint {
+		.search-trigger .search-trigger-hint {
 			display: none;
 		}
 	}

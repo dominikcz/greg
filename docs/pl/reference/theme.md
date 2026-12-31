@@ -114,6 +114,16 @@ Uchwyt splittera używa wyśrodkowanej ikony `EllipsisVertical` z
 Styl hovera splittera kontrolują dedykowane zmienne `--greg-splitter-*`, więc
 możesz stylować go niezależnie od globalnego koloru akcentu.
 
+## Małe ekrany
+
+- Do **1100px** spis „Na tej stronie" jest ukryty.
+- Do **900px** sidebar zamienia się w wysuwany panel, otwierany przyciskiem menu
+  w nagłówku. Mieści też górną nawigację i linki społecznościowe, więc jest
+  dostępny również na stronach bez sidebaru.
+
+Panel zamyka się po wybraniu strony, klawiszem <kbd>Esc</kbd> albo kliknięciem
+obok. Etykietę przycisku ustawia `sidebarMenuLabel`.
+
 ## Motyw podświetlania kodu
 
 Podświetlanie realizuje Shiki. Domyślnie:

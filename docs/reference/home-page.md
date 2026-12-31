@@ -1,13 +1,31 @@
-﻿---
+---
 title: Home Page
 renderer: mdsvex
 ---
 
-Greg does not use frontmatter-based layouts. Instead, the `<Hero>` and
-`<Features>` components are used directly inside Markdown pages to compose a
-landing / home page.
+There are two ways to make a landing page:
 
-For these components there is no dedicated directive/container shorthand
+- **`layout: home` in the frontmatter**, with the `hero` and `features` settings, as in
+  VitePress. Markdown below the frontmatter is shown under the features. This is what
+  a new project starts with.
+- **The `<Hero>` and `<Features>` components** inside a page, for more freedom. The page
+  needs [`renderer: mdsvex`](/guide/using-svelte), because their settings are Svelte
+  expressions.
+
+```yaml
+---
+layout: home
+hero:
+  name: My Project
+  text: The fastest way to document things.
+  actions:
+    - { theme: brand, text: Get Started, link: /guide/getting-started }
+features:
+  - { icon: 📝, title: Markdown-first, details: Rich extensions. }
+---
+```
+
+For the components there is no dedicated directive/container shorthand
 (like `::: ...`). Use component tags directly (`<Hero ... />`,
 `<Features ... />`).
 

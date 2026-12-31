@@ -45,6 +45,8 @@
         onClose: () => void;
         onNavigate: (path: string, anchor?: string) => void;
         localeSrcDir?: string;
+        /** Address of the search index; every docs version has its own. */
+        indexUrl?: string;
         allLocaleSrcDirs?: string[];
         baseSrcDir?: string;
         searchProvider?: SearchProviderFn;
@@ -74,6 +76,7 @@
         onClose,
         onNavigate,
         localeSrcDir = "/docs",
+        indexUrl = withBase("/search-index.json"),
         allLocaleSrcDirs = [],
         baseSrcDir = "/docs",
         searchProvider,
@@ -228,7 +231,7 @@
             return;
         }
         try {
-            const res = await fetch(withBase("/search-index.json"));
+            const res = await fetch(indexUrl);
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data: SearchEntry[] = await res.json();
             fuse = new Fuse(data, {

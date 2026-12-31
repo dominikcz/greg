@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
+import { isolateContainers } from './remarkContainers.js';
 
 const SNIPPET_RE = /^<<<\s+(.+)$/;
 const INCLUDE_RE = /^<!--\s*@include:\s*([^\s]+)\s*-->$/;
@@ -44,7 +45,7 @@ function escapeRegExp(value) {
  *
  * Falls back to <sourceRoot>/<docsDir> when no path info is available.
  */
-function getCurrentDir(file, sourceRoot, docsDir) {
+export function getCurrentDir(file, sourceRoot, docsDir) {
 	const docsRoot = path.resolve(sourceRoot, docsDir);
 	const raw =
 		file?.path ||
@@ -235,7 +236,7 @@ function inlineNodeText(node) {
 
 async function readText(filePath) {
 	try {
-		return await fs.readFile(filePath, 'utf8');
+		return (await fs.readFile(filePath, 'utf8')).replace(/^\uFEFF/, '');
 	} catch (err) {
 		if (err.code === 'ENOENT') return null;
 		throw err;
@@ -356,7 +357,7 @@ async function buildIncludeNodes(rawSpec, currentDir, sourceRoot, docsDir) {
 		};
 	}
 
-	const tree = unified().use(remarkParse).parse(content);
+	const tree = unified().use(remarkParse).parse(isolateContainers(content));
 	return { nodes: tree.children ?? [], includeDir: path.dirname(absolutePath) };
 }
 

@@ -172,6 +172,8 @@ export const COMPONENT_REGISTRY: Record<string, ComponentHydrationEntry> = {
     image: {
         component: Image,
         buildProps: buildPropsFromAttributes,
+        // See `renameImageTags`: browsers never create an `image` element.
+        selector: "greg-image",
     },
     markdownimage: {
         component: MarkdownImagePreview,

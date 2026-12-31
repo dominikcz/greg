@@ -38,6 +38,11 @@ export default {
 ![logo](/logo.svg)
 ```
 
+Nie wpisuj `base` w ścieżkach obrazów. Greg doda go sam, więc ten sam Markdown
+działa pod `/` i pod `/my-project/`. Dotyczy to też znaczników HTML (`<img>`,
+`<source>`, `<video>`, `<audio>`), komponentu `<Image>` oraz ustawień `logo`,
+`hero` i `features`.
+
 ### Z katalogu `public/`
 
 Pliki w `public/` są serwowane bez przetwarzania:
@@ -72,7 +77,7 @@ Składnia [inline attributes](/guide/markdown/inline-attributes) pozwala dodać 
 
 ## Komponent `<Image>`
 
-`<Image>` renderuje `<picture>` z wariantami `light` i `dark`.
+`<Image>` pokazuje inny obraz w jasnym i w ciemnym motywie, zgodnie z przełącznikiem w nagłówku.
 
 ```md
 <Image
@@ -86,6 +91,7 @@ Składnia [inline attributes](/guide/markdown/inline-attributes) pozwala dodać 
 | -------- | ----------------- | ------------------------------------- |
 | `src`    | `string`          | Domyślny URL obrazu (lub dla light)   |
 | `dark`   | `string?`         | URL obrazu dla ciemnego motywu        |
+| `class`  | `string?`         | Dodatkowe klasy CSS                   |
 | `alt`    | `string?`         | Tekst alternatywny                    |
 | `width`  | `number|string?`  | Szerokość                             |
 | `height` | `number|string?`  | Wysokość                              |

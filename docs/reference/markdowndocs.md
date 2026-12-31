@@ -42,22 +42,23 @@ Language switcher behavior:
 - with `i18nRouting: false`, switches directly to locale root
 - falls back to target locale root when the mapped page does not exist
 
-Locale paths are resolved under `srcDir`:
+Locale paths are resolved under `docsBase`:
 
-- if `srcDir = '/docs'`
-- locale `'/'` maps to `'/docs'`
-- locale `'/pl/'` maps to `'/docs/pl'`
+- if `docsBase = ''`
+- locale `'/'` maps to `'/'`
+- locale `'/pl/'` maps to `'/pl'`
 
 ```js
 export default {
-<MarkdownDocs srcDir="/" version="1.0.0" />
+  srcDir: 'docs',
+  docsBase: '',
   i18nRouting: true,
   locales: {
     '/': {
       lang: 'en-US',
       title: 'Docs',
       themeConfig: {
-        nav: [{ text: 'Guide', link: '/docs/guide' }],
+        nav: [{ text: 'Guide', link: '/guide' }],
         sidebar: [{ text: 'Guide', auto: '/guide' }],
         outline: [2, 3],
         lastUpdatedText: 'Last updated:',
@@ -69,26 +70,25 @@ export default {
         lightModeSwitchTitle: 'Switch to light theme',
         darkModeSwitchTitle: 'Switch to dark theme',
         docFooter: { prev: 'Previous', next: 'Next' },
-  srcDir: 'docs',
-  docsBase: '',
+      },
     },
     '/pl/': {
       lang: 'pl-PL',
       label: 'Polski',
       title: 'Dokumentacja',
       themeConfig: {
-        nav: [{ text: 'Guide', link: '/guide' }],
-        sidebar: [{ text: 'Przewodnik', auto: '/pl/guide' }],
+        nav: [{ text: 'Przewodnik', link: '/pl/guide' }],
+        sidebar: [{ text: 'Przewodnik', auto: '/guide' }],
         outline: { level: [2, 3], label: 'Na tej stronie' },
         lastUpdatedText: 'Zaktualizowano:',
-        langMenuLabel: 'Zmien jezyk',
+        langMenuLabel: 'Zmień język',
         sidebarMenuLabel: 'Menu',
-        skipToContentLabel: 'Przejdz do tresci',
-        returnToTopLabel: 'Wroc na gore',
-        darkModeSwitchLabel: 'Wyglad',
-        lightModeSwitchTitle: 'Przelacz na jasny motyw',
-        darkModeSwitchTitle: 'Przelacz na ciemny motyw',
-        docFooter: { prev: 'Poprzednia', next: 'Nastepna' },
+        skipToContentLabel: 'Przejdź do treści',
+        returnToTopLabel: 'Wróć na górę',
+        darkModeSwitchLabel: 'Wygląd',
+        lightModeSwitchTitle: 'Przełącz na jasny motyw',
+        darkModeSwitchTitle: 'Przełącz na ciemny motyw',
+        docFooter: { prev: 'Poprzednia', next: 'Następna' },
       },
     },
   },
@@ -96,12 +96,13 @@ export default {
 ```
 
 ### `srcDir`
-        nav: [{ text: 'Przewodnik', link: '/pl/guide' }],
-- **Type:** `string`
-- **Default:** `"/docs"`
 
-URL prefix that maps to the `docs/` folder. Must match the `srcDir` value
-passed to `vitePluginSearchIndex` in `vite.config.js`.
+- **Type:** `string`
+- **Default:** `"/"`
+
+URL prefix used by `<MarkdownDocs>` routing.
+In `greg.config.*` use top-level `docsBase` for this value.
+Top-level `srcDir` is the physical docs folder (e.g. `docs`).
 
 ```svelte
 <MarkdownDocs srcDir="/documentation" version="1.0.0" />
@@ -119,9 +120,7 @@ Pass the package version via Vite's `define`:
 <!-- Assuming __VERSION__ is defined in vite.config.js -->
 <MarkdownDocs srcDir="/" version={__VERSION__} />
 ```
-URL prefix used by `<MarkdownDocs>` routing.
-In `greg.config.*` use top-level `docsBase` for this value.
-Top-level `srcDir` is the physical docs folder (e.g. `docs`).
+
 ### `mainTitle`
 
 - **Type:** `string`
@@ -172,7 +171,7 @@ Useful aliases include: `py -> python`, `cs` / `c# -> csharp`, `delphi -> pascal
 
 - **Type:** `false | number | [number, number] | 'deep' | { level?: …, label?: string }`
 - **Default:** `[2, 3]`
-<MarkdownDocs srcDir="/" version={__VERSION__} />
+
 Controls the right-side **Outline** (on-this-page) panel.
 
 | Value                                 | Effect                             |
@@ -183,7 +182,7 @@ Controls the right-side **Outline** (on-this-page) panel.
 | `'deep'`                              | `h2` through `h6`                  |
 | `{ level: [2,4], label: 'Contents' }` | Custom range and panel label       |
 
-<MarkdownDocs srcDir="/" version="1.0.0" mainTitle="My Project" />
+```svelte
 <MarkdownDocs srcDir="/" version="1.0.0" outline="deep" />
 ```
 
@@ -215,7 +214,7 @@ folder URL has no `index.md`). Useful for a custom landing splash or a
 <MarkdownDocs srcDir="/" version="1.0.0">
   {#snippet children()}
     <p>👉 Select a page from the sidebar to get started.</p>
-  srcDir="/"
+  {/snippet}
 </MarkdownDocs>
 ```
 
@@ -227,18 +226,14 @@ full-text search index:
 
 ```js
 // vite.config.js
-import { vitePluginSearchIndex } from '@dominikcz/greg/plugins';
+import { vitePluginGregConfig, vitePluginSearchIndex } from '@dominikcz/greg/plugins';
 
 export default defineConfig({
   plugins: [
     svelte(),
+    vitePluginGregConfig(), // also defines the $components alias
     vitePluginSearchIndex({ docsDir: 'docs', srcDir: '/' }),
   ],
-  resolve: {
-    alias: {
-      '$components': resolve('./src/lib/components'),
-    },
-  },
 });
 ```
 
@@ -249,7 +244,7 @@ export default defineConfig({
 
 
 ## svelte.config.js
-    vitePluginSearchIndex({ docsDir: 'docs', srcDir: '/' }),
+
 The markdown pipeline is configured in `svelte.config.js`. The `gregConfig`
 object at the top of the file exposes user-facing options:
 

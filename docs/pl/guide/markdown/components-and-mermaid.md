@@ -25,9 +25,9 @@ API uznajemy za stabilne od v1.0.
 
 <Badge type="warning">eksperymentalne</Badge>
 
-::: info .svx files
-W `.svx` możesz używać dowolnego markupu Svelte z pełną reaktywnością.
-W runtime `.md` hydratują się tylko zarejestrowane komponenty wbudowane.
+::: info Więcej Svelte
+Reaktywny stan, obsługa zdarzeń i atrybuty z `{…}` wymagają `renderer: mdsvex`
+we frontmatter. Zobacz [Svelte w Markdown](../using-svelte).
 :::
 
 ## Diagramy Mermaid

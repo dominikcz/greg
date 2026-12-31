@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { pathConfig, withoutBase } from '../common';
+import { pathConfig, withBaseImage, withoutBase } from '../common';
 
 function setConfig(config) {
     Object.assign(pathConfig, config);
@@ -23,6 +23,7 @@ describe('common.withoutBase', () => {
 
         expect(withoutBase('/greg/guide/getting-started')).toBe('/guide/getting-started');
         expect(withoutBase('/something-else/guide')).toBe('/something-else/guide');
+        expect(withoutBase('/gregory/guide')).toBe('/gregory/guide');
     });
 
     it('supports base="/" and still maps /{docsBase} to {srcDir}', () => {
@@ -37,5 +38,22 @@ describe('common.withoutBase', () => {
 
         expect(withoutBase('https://example.com/docs')).toBe('https://example.com/docs');
         expect(withoutBase('guide/getting-started')).toBe('guide/getting-started');
+    });
+});
+
+describe('common.withBaseImage', () => {
+    it('prefixes every form of an image once', () => {
+        const pair = { light: '/a.svg', dark: { src: '/b.svg', alt: 'B' }, alt: 'A' };
+        const expected = { light: '/greg/a.svg', dark: { src: '/greg/b.svg', alt: 'B' }, alt: 'A' };
+
+        expect(withBaseImage('/a.svg')).toBe('/greg/a.svg');
+        expect(withBaseImage(pair)).toEqual(expected);
+        expect(withBaseImage(expected)).toEqual(expected);
+    });
+
+    it('leaves external images, icons in text and missing values alone', () => {
+        for (const value of ['https://example.com/a.png', '//cdn.example.com/a.png', '📝', undefined]) {
+            expect(withBaseImage(value)).toBe(value);
+        }
     });
 });

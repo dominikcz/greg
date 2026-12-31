@@ -5,15 +5,26 @@ order: 4
 
 # Using Svelte in Markdown
 
-Greg processes every `.md` file through [mdsvex](https://mdsvex.pngwn.io/), a
-Markdown preprocessor for Svelte. This means you can mix regular Markdown with
-Svelte components, reactive state and template logic anywhere in your pages.
+Most pages are plain Markdown: Greg renders them in the browser and mounts its own
+components in them, but it does not run any other Svelte code. A page that needs
+more, such as reactive state, template logic or components with `{…}` attributes,
+has to say so in its frontmatter:
+
+```yaml
+---
+title: My page
+renderer: mdsvex
+---
+```
+
+Such a page is compiled by [mdsvex](https://mdsvex.pngwn.io/), a Markdown
+preprocessor for Svelte, and becomes a regular Svelte component. Everything below
+applies to these pages. Images and links work the same on both kinds.
 
 
 ## Auto-imported components
 
-All Greg UI components are automatically available in every Markdown page — no
-`<script>` block needed:
+All Greg UI components are automatically available — no `<script>` block needed:
 
 ```md
 ### Status <Badge type="tip" text="stable" />

@@ -8,7 +8,7 @@
 	import Self from "./TreeViewItem.svelte";
 	import type { TreeViewItem } from "./treeViewTypes";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
-	import { withBase } from "./common";
+	import { getDocsHref } from "./docsHref";
 
 	interface TreeViewItemProps {
 		item: TreeViewItem;
@@ -22,6 +22,7 @@
 		depth = 0,
 		navigate,
 	}: TreeViewItemProps = $props();
+	const docsHref = getDocsHref();
 
 	const EXTERNAL_RE = /^(?:[a-z][a-z\d+\-.]*:|\/\/)/i;
 
@@ -50,7 +51,7 @@
 	function handleClick(e: MouseEvent) {
 		if (item.target === "_blank") {
 			e.preventDefault();
-			window.open(item.link, "_blank", "noopener,noreferrer");
+			window.open(docsHref(item.link), "_blank", "noopener,noreferrer");
 			return;
 		}
 
@@ -62,7 +63,7 @@
 	function handleToggleClick(e: MouseEvent) {
 		if (item.target === "_blank") {
 			e.preventDefault();
-			window.open(item.link, "_blank", "noopener,noreferrer");
+			window.open(docsHref(item.link), "_blank", "noopener,noreferrer");
 			return;
 		}
 
@@ -76,7 +77,7 @@
 <li>
 	{#if item.children.length}
 		<a
-			href={withBase(item.link)}
+			href={docsHref(item.link)}
 			target={item.target}
 			rel={item.rel}
 			onclick={handleToggleClick}
@@ -101,7 +102,7 @@
 		{/if}
 	{:else}
 		<a
-			href={withBase(item.link)}
+			href={docsHref(item.link)}
 			target={item.target}
 			rel={item.rel}
 			class="no-arrow"

@@ -14,6 +14,23 @@ describe('buildSearchIndex', () => {
 		}
 	});
 
+	it('leaves out what is not text and writes clean ids for docs at the site root', async () => {
+		const docsDir = mkdtempSync(join(tmpdir(), 'greg-search-index-'));
+		tempDirs.push(docsDir);
+		mkdirSync(join(docsDir, 'guide'));
+		writeFileSync(join(docsDir, 'index.md'), '# Home');
+		writeFileSync(
+			join(docsDir, 'guide', 'page.md'),
+			'---\ntitle: P\n---\n<script>\n  let secret = 1;\n</script>\n\n# Page\n\n::: details Read more\nBody\n:::',
+		);
+
+		const index = await buildSearchIndex(docsDir, '/');
+		expect(index.map((entry) => entry.id).sort()).toEqual(['/', '/guide/page']);
+		const text = JSON.stringify(index);
+		expect(text).toContain('Read more\\nBody');
+		expect(text).not.toMatch(/secret|:::|details/);
+	});
+
 	it('indexes text from markdown includes located in __partials', async () => {
 		const rootDir = mkdtempSync(join(tmpdir(), 'greg-search-index-'));
 		tempDirs.push(rootDir);

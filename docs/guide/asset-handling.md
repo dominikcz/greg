@@ -39,6 +39,11 @@ Absolute paths are resolved from the project root's `public/` directory:
 ![logo](/logo.svg)
 ```
 
+Do not write the site `base` in image paths. Greg adds it for you, so the same
+Markdown works at `/` and at `/my-project/`. This also applies to HTML tags
+(`<img>`, `<source>`, `<video>`, `<audio>`), the `<Image>` component, and the
+`logo`, `hero` and `features` settings.
+
 ### From the `public/` folder
 
 Files placed in `public/` are served as-is and are accessible at the root (`/`):
@@ -83,8 +88,8 @@ syntax to add `width`, `height` or CSS classes directly in Markdown:
 
 ## The `<Image>` component
 
-The `<Image>` component renders a `<picture>` element with separate `dark` and
-`light` variants, matching the current theme:
+The `<Image>` component shows a different image in the light and in the dark
+theme, following the theme switch in the header:
 
 ```md
 <Image
@@ -98,6 +103,7 @@ The `<Image>` component renders a `<picture>` element with separate `dark` and
 | -------- | ----------------- | ---------------------------------- |
 | `src`    | `string`          | Default (or light-theme) image URL |
 | `dark`   | `string?`         | Dark-theme image URL               |
+| `class`  | `string?`         | Additional CSS classes             |
 | `alt`    | `string?`         | Alt text                           |
 | `width`  | `number\|string?` | Element width                      |
 | `height` | `number\|string?` | Element height                     |

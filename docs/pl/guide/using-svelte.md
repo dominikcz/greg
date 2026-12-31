@@ -5,11 +5,25 @@ order: 4
 
 # Svelte w Markdown
 
-Greg przetwarza każdy `.md` przez [mdsvex](https://mdsvex.pngwn.io/), więc możesz mieszać Markdown z komponentami Svelte, reaktywnością i logiką szablonów.
+Większość stron to zwykły Markdown: Greg renderuje je w przeglądarce i osadza w nich
+swoje komponenty, ale nie uruchamia innego kodu Svelte. Strona, która potrzebuje
+więcej (reaktywnego stanu, logiki szablonów albo komponentów z atrybutami `{…}`),
+musi to zaznaczyć we frontmatter:
+
+```yaml
+---
+title: Moja strona
+renderer: mdsvex
+---
+```
+
+Taką stronę kompiluje [mdsvex](https://mdsvex.pngwn.io/) i staje się ona zwykłym
+komponentem Svelte. Wszystko poniżej dotyczy takich stron. Obrazy i linki działają
+tak samo na obu rodzajach.
 
 ## Komponenty auto-importowane
 
-Wbudowane komponenty Greg są dostępne na każdej stronie bez `<script>`:
+Wbudowane komponenty Greg są dostępne bez `<script>`:
 
 ```md
 ### Status <Badge type="tip" text="stabilne" />

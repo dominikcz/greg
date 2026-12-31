@@ -1,6 +1,7 @@
 <script lang="ts">
     import { tick, type Snippet } from "svelte";
     import DocsNavigation from "./DocsNavigation.svelte";
+    import DrawerNav from "./DrawerNav.svelte";
     import DocsSiteHeader from "./DocsSiteHeader.svelte";
     import SearchModal from "./SearchModal.svelte";
     import Spinner from "./../spinner/spinner.svelte";
@@ -30,6 +31,8 @@
     import { handleCodeGroupClick, handleCodeGroupKeydown } from "./codeGroup";
     import allFrontmatters from "virtual:greg-frontmatter";
     import MarkdownRenderer from "./MarkdownRenderer.svelte";
+    import CompiledPage from "./CompiledPage.svelte";
+    import compiledPages from "virtual:greg-compiled-pages";
     import AiChat from "./AiChat.svelte";
     import LayoutHome from "./layouts/LayoutHome.svelte";
     import BackToTop from "./BackToTop.svelte";
@@ -45,12 +48,14 @@
         normalizeLocaleKey,
         resolveLocaleForPath,
     } from "./localeUtils";
-    import { withBase, withoutBase, normalizePath as normalizeSrcDir, pathConfig } from "./common";
+    import { setDocsHref } from "./docsHref";
+    import { withBase, withBaseImage, withoutBase, normalizePath as normalizeSrcDir, pathConfig } from "./common";
     import {
-        buildDefaultVersionPathPrefix,
-        DEFAULT_PATH_PREFIX,
-        DEFAULT_VERSIONS_DIR_NAME,
-    } from "./versioningDefaults.js";
+        findActiveVersion,
+        resolveVersionPrefix,
+        stripVersion,
+        withVersion,
+    } from "./versionPaths.js";
 
     type CarbonAdsOptions = {
         code: string;
@@ -307,35 +312,14 @@
         return {};
     }
 
-    function normalizeVersionPrefix(value: string | undefined): string {
-        const fallbackPrefix = buildDefaultVersionPathPrefix((gregConfig as any).base);
-        const cleaned = String(value || fallbackPrefix || DEFAULT_PATH_PREFIX)
-            .trim()
-            .replace(/^\/+|\/+$/g, "");
-        return "/" + (cleaned || DEFAULT_VERSIONS_DIR_NAME);
-    }
-
-    function findActiveVersion(pathname: string, prefix: string): string | null {
-        if (pathname === prefix || !pathname.startsWith(prefix + "/")) return null;
-        const rest = pathname.slice(prefix.length + 1);
-        const segment = rest.split("/")[0];
-        return segment || null;
-    }
-
-    function stripVersionPrefixFromPath(pathname: string, prefix: string): string {
-        const normalizedPath = normalizeSrcDir(pathname);
-        const activeVersion = findActiveVersion(normalizedPath, prefix);
-        if (!activeVersion) return normalizedPath;
-
-        const versionRoot = `${prefix}/${activeVersion}`;
-        const suffix = normalizedPath.slice(versionRoot.length);
-        return normalizeSrcDir(suffix || "/");
-    }
-
     let versionManifest = $state<VersionManifest | null>(null);
     let manifestVersionOptions = $state<{ version: string; title: string; path: string }[]>([]);
     let versionManifestLoadError = $state(false);
-    const versionPathPrefix = normalizeVersionPrefix(versioningConfig?.pathPrefix);
+    // Without the site base, like every path it is compared with.
+    const versionPathPrefix = resolveVersionPrefix(
+        versioningConfig?.pathPrefix,
+        pathConfig.base,
+    );
     const hasVersionDefinitions = $derived.by(() => {
         if (!versioningConfig) return false;
         const hasBranches =
@@ -394,7 +378,7 @@
                         if (!version) return null;
                         const title = String(entry.title || version);
                         const rawPath = String(entry.path || `${versionPathPrefix}/${version}/`);
-                        const path = normalizeSrcDir(rawPath);
+                        const path = normalizeSrcDir(withoutBase(rawPath));
                         return { version, title, path };
                     })
                     .filter((entry): entry is { version: string; title: string; path: string } => Boolean(entry));
@@ -416,40 +400,13 @@
         const next = manifestVersionOptions.find((entry) => entry.version === version);
         if (!next) return;
 
-        const currentPath = withoutBase(window.location.pathname);
-        const currentVersion = findActiveVersion(currentPath, versionPathPrefix);
-        const isDefaultTarget =
-            Boolean(resolvedDefaultVersion) && version === resolvedDefaultVersion;
+        // The same page in the other version; the default one is served without a prefix.
+        const targetPath =
+            version === resolvedDefaultVersion
+                ? routePath
+                : normalizeSrcDir(next.path + routePath);
         const search = window.location.search || "";
         const hash = window.location.hash || "";
-
-        let targetPath = next.path;
-
-        if (currentVersion) {
-            const currentPrefix = `${versionPathPrefix}/${currentVersion}`;
-            const suffix =
-                currentPath === currentPrefix
-                    ? ""
-                    : currentPath.startsWith(currentPrefix + "/")
-                      ? currentPath.slice(currentPrefix.length)
-                      : "";
-            if (isDefaultTarget) {
-                targetPath = suffix ? normalizeSrcDir(suffix) : "/";
-            } else {
-                targetPath = normalizeSrcDir(next.path + suffix);
-            }
-        } else if (
-            currentPath === currentSrcDir ||
-            currentPath.startsWith(currentSrcDir + "/")
-        ) {
-            if (isDefaultTarget) {
-                targetPath = currentPath;
-            } else {
-                const suffix = currentPath.slice(currentSrcDir.length);
-                targetPath = normalizeSrcDir(next.path + currentSrcDir + suffix);
-            }
-        }
-
         window.location.assign(`${withBase(targetPath)}${search}${hash}`);
     }
 
@@ -623,7 +580,7 @@
     // -- Router ------------------------------------------------------------------
     const router = useRouter(frontmatters, (path) =>
         resolveLocaleForPath(
-            stripVersionPrefixFromPath(
+            stripVersion(
                 withoutBase(path),
                 versionPathPrefix,
             ),
@@ -673,7 +630,7 @@
             lastUpdated: globalLastUpdated,
         }).srcDir,
         (path) => {
-            const spaPath = stripVersionPrefixFromPath(
+            const spaPath = stripVersion(
                 withoutBase(path),
                 versionPathPrefix,
             );
@@ -688,7 +645,7 @@
     );
 
     const routePath = $derived(
-        stripVersionPrefixFromPath(
+        stripVersion(
             withoutBase(router.active),
             versionPathPrefix,
         ),
@@ -741,7 +698,7 @@
     const currentSrcDir = $derived(localeContext.srcDir);
 
     /** The SPA path that renders the full-page AI chat, e.g. "/docs/ai". */
-    const aiRoute = $derived(withBase(currentSrcDir).replace(/\/$/, '') + '/ai');
+    const aiRoute = $derived(docsHref(currentSrcDir).replace(/\/$/, '') + '/ai');
     const aiPageMode = $derived(aiEnabled && router.active === aiRoute);
     // Print route (`[/<locale>]/__pdf/<book>`): renders a PDF book instead of the site
     // layout; `/__pdf` alone ('' id) lists the available books. The locale prefix
@@ -752,22 +709,19 @@
         return match[1] ? decodeURIComponent(match[1]) : "";
     });
     function applyCurrentVersionPrefix(pathname: string): string {
-        const normalizedPath = normalizeSrcDir(pathname);
         const currentPath = withoutBase(window.location.pathname);
-        const currentVersion = findActiveVersion(currentPath, versionPathPrefix);
-        if (!currentVersion) return normalizedPath;
-
-        if (
-            normalizedPath === currentSrcDir ||
-            normalizedPath.startsWith(currentSrcDir + "/")
-        ) {
-            return normalizeSrcDir(
-                `${versionPathPrefix}/${currentVersion}${normalizedPath}`,
-            );
-        }
-
-        return normalizedPath;
+        return withVersion(
+            pathname,
+            versionPathPrefix,
+            findActiveVersion(currentPath, versionPathPrefix),
+        );
     }
+
+    function docsHref(path: string): string {
+        if (!path.startsWith("/") || EXTERNAL_RE.test(path)) return path;
+        return withBase(activeDocsVersion ? applyCurrentVersionPrefix(path) : path);
+    }
+    setDocsHref(docsHref);
 
     function navigateInternal(path: string) {
         router.navigate(withBase(applyCurrentVersionPrefix(path)));
@@ -1373,45 +1327,9 @@
         document.documentElement.dir = localeContext.dir;
     });
 
-    type CompiledMarkdownModule = {
-        default: any;
-    };
-
-    // Keep this list explicit: only selected pages are compiled as Svelte modules.
-    const compiledMarkdownModules = import.meta.glob(
-        [
-            "/docs/reference/home-page.md",
-            "/docs/pl/reference/home-page.md",
-            "/docs/reference/team-page.md",
-            "/docs/pl/reference/team-page.md",
-            "/docs/test.md",
-        ],
-    ) as Record<
-        string,
-        () => Promise<CompiledMarkdownModule>
-    >;
-
-    const hasCompiledMarkdownModule = $derived.by(() => {
-        const mdPath = router.activeMarkdownPath;
-        if (!mdPath) return false;
-        if (compiledMarkdownModules[mdPath]) return true;
-        return Object.keys(compiledMarkdownModules).some(
-            (key) => key.endsWith(mdPath) || mdPath.endsWith(key),
-        );
-    });
-
-    function resolveCompiledLoader(mdPath: string) {
-        const exact = compiledMarkdownModules[mdPath];
-        if (exact) return exact;
-
-        const fallbackKey = Object.keys(compiledMarkdownModules).find(
-            (key) => key.endsWith(mdPath) || mdPath.endsWith(key),
-        );
-        return fallbackKey ? compiledMarkdownModules[fallbackKey] : undefined;
-    }
-
+    // Pages with `renderer: mdsvex`, collected by vitePluginFrontmatter.
     async function loadCompiledMarkdown(mdPath: string) {
-        const loader = resolveCompiledLoader(mdPath);
+        const loader = compiledPages[mdPath];
         if (!loader) return null;
         try {
             return await loader();
@@ -1455,6 +1373,11 @@
         if (!res.ok)
             throw new Error(`${res.status} ${res.statusText} ďż˝ ${mdPath}`);
         return res.text();
+    }
+
+    /** Whether there is anything besides the frontmatter. */
+    function hasBody(markdown: string): boolean {
+        return !!markdown.replace(/^---\r?\n[\s\S]*?\r?\n---/, "").trim();
     }
 
     // -- Layout ------------------------------------------------------------------
@@ -1502,29 +1425,13 @@
         ];
     });
 
-    /** Apply withBase to a hero image src string or themed-image object. */
-    function applyBaseToImage(image: unknown): unknown {
-        if (!image) return image;
-        if (typeof image === "string") return withBase(image);
-        const img = image as Record<string, unknown>;
-        if ("light" in img || "dark" in img) {
-            return {
-                ...img,
-                light: typeof img.light === "string" ? withBase(img.light) : img.light,
-                dark: typeof img.dark === "string" ? withBase(img.dark) : img.dark,
-            };
-        }
-        if ("src" in img) return { ...img, src: typeof img.src === "string" ? withBase(img.src as string) : img.src };
-        return image;
-    }
-
     /** Resolve a frontmatter link so bare absolute paths get the currentSrcDir prefix. */
     const resolvedHero = $derived.by(() => {
         const hero = (activeFrontmatter as any)?.hero;
         if (!hero) return undefined;
         return {
             ...hero,
-            image: applyBaseToImage(hero.image),
+            image: withBaseImage(hero.image),
             actions: hero.actions?.map((a: { link: string; [k: string]: unknown }) => ({
                 ...a,
                 link: (() => {
@@ -1540,7 +1447,7 @@
     const resolvedFeatures = $derived(
         (activeFrontmatter as any)?.features?.map((f: { icon?: unknown; link?: string; [k: string]: unknown }) => ({
             ...f,
-            icon: f.icon ? applyBaseToImage(f.icon) : f.icon,
+            icon: withBaseImage(f.icon),
             link: (() => {
                 const link = f.link ?? "";
                 if (!link || !link.startsWith("/")) return f.link;
@@ -1575,7 +1482,7 @@
         activeFrontmatter?.layout ?? "doc",
     );
     const useCompiledRenderer = $derived(
-        activeFrontmatter?.renderer === "mdsvex" || hasCompiledMarkdownModule,
+        !!router.activeMarkdownPath && router.activeMarkdownPath in compiledPages,
     );
 
     /** Page-level outline: reads `outline` from active page frontmatter, falls back to global setting. */
@@ -1625,6 +1532,42 @@
 
     setPortalsContext();
 
+    // -- Navigation drawer (small screens) ---------------------------------------
+    // Below 900px the sidebar slides in over the page and also holds the top navigation.
+    const DRAWER_ID = "greg-sidebar";
+    const hasDrawer = $derived(
+        showSidebar || nav.length > 0 || socialLinks.length > 0,
+    );
+    let menuOpen = $state(false);
+    let menuButton = $state<HTMLButtonElement | undefined>();
+
+    async function toggleMenu() {
+        menuOpen = !menuOpen;
+        if (!menuOpen) return;
+        await tick();
+        sp.aside?.querySelector<HTMLElement>("a, button, [tabindex='0']")?.focus();
+    }
+
+    function navigateFromMenu(path: string) {
+        menuOpen = false;
+        navigateInternal(path);
+    }
+
+    function closeMenuOnEscape(event: KeyboardEvent) {
+        if (event.key !== "Escape" || !menuOpen || searchOpen) return;
+        menuOpen = false;
+        menuButton?.focus();
+    }
+
+    // A drawer left open while the window grows would keep the page inert.
+    $effect(() => {
+        if (!menuOpen) return;
+        const wide = window.matchMedia("(min-width: 901px)");
+        const close = () => (menuOpen = false);
+        wide.addEventListener("change", close);
+        return () => wide.removeEventListener("change", close);
+    });
+
     // -- Internal links ----------------------------------------------------------
     const EXTERNAL_RE = /^(?:[a-z][a-z\d+\-.]*:|\/{2})/i;
 
@@ -1658,7 +1601,9 @@
         const hashIdx = href.indexOf("#");
         const pathPart = hashIdx >= 0 ? href.slice(0, hashIdx) : href;
         const hashPart = hashIdx >= 0 ? href.slice(hashIdx + 1) : "";
-        const pathWithoutBase = withoutBase(pathPart);
+        const pathWithoutBase = pathPart.startsWith("/")
+            ? stripVersion(withoutBase(pathPart), versionPathPrefix)
+            : pathPart;
 
         const cleanSrcDir = currentSrcDir.replace(/\/+$/, "");
 
@@ -1696,6 +1641,113 @@
         navigateInternalWithAnchor(resolvedPath, hashPart || undefined);
     }
 </script>
+
+<svelte:window onkeydown={closeMenuOnEscape} onpopstate={() => (menuOpen = false)} />
+
+{#snippet pageStart()}
+    {#if breadcrumb && activeLayout !== "home"}
+        <Breadcrumb
+            items={breadcrumbItems}
+            navigate={navigateInternal}
+            srcDir={currentSrcDir}
+        />
+    {/if}
+{/snippet}
+
+{#snippet pageEnd()}
+    {#if lastModified && activeFrontmatter?._mtime && activeLayout !== "home"}
+        {@const lmLabel =
+            (typeof lastModified === "object" ? lastModified.text : null) ??
+            "Last updated:"}
+        {@const lmFmt = resolveLastModifiedFormat(lastModified)}
+        {@const lmLocale = resolveLastModifiedLocale(lastModified)}
+        <p class="doc-last-modified">
+            {lmLabel}
+            {new Intl.DateTimeFormat(lmLocale, lmFmt).format(
+                new Date(activeFrontmatter._mtime),
+            )}
+        </p>
+    {/if}
+    {#if activeLayout === "doc"}
+        {#if editLink?.pattern && router.activeMarkdownPath}
+            {@const editPath = router.activeMarkdownPath
+                .replace(normalizeSrcDir(configuredSrcDir), "")
+                .replace(/^\//, "")}
+            <p class="doc-edit-link">
+                <a
+                    href={editLink.pattern.replace(/:path/g, editPath)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >{editLink.text ?? "Edit this page"}</a
+                >
+            </p>
+        {/if}
+        <PrevNext
+            prev={prevNext.prev}
+            next={prevNext.next}
+            prevLabel={docFooterPrevLabel || undefined}
+            nextLabel={docFooterNextLabel || undefined}
+            navigate={navigateInternal}
+        />
+    {/if}
+{/snippet}
+
+{#snippet pageLoading()}
+    <!-- The hero is already there, and most home pages have nothing below it. -->
+    {#if activeLayout !== "home"}
+        <div class="spinner-wrap">
+            <Spinner />
+        </div>
+    {/if}
+{/snippet}
+
+<!-- The Markdown of the active page. -->
+{#snippet pageContent()}
+    {@const mdPath = router.activeMarkdownPath!}
+    {@const fileUrl = activeMarkdownFetchPath || mdPath}
+    {#if useCompiledRenderer}
+        {#await loadCompiledMarkdown(mdPath)}
+            {@render pageLoading()}
+        {:then compiledModule}
+            {#if compiledModule}
+                {@render pageStart()}
+                <CompiledPage
+                    page={compiledModule.default}
+                    {fileUrl}
+                    docsPrefix={docsHref(currentSrcDir)}
+                    imagePreview={markdownImagePreview}
+                />
+                {@render pageEnd()}
+            {:else}
+                <p class="fetch-error">Could not load page.</p>
+            {/if}
+        {:catch}
+            <p class="fetch-error">Could not load page.</p>
+        {/await}
+    {:else}
+        {#await fetchMarkdown(fileUrl)}
+            {@render pageLoading()}
+        {:then markdown}
+            {#if activeLayout !== "home" || hasBody(markdown)}
+                {@render pageStart()}
+                <MarkdownRenderer
+                    {markdown}
+                    baseUrl={fileUrl}
+                    docsPrefix={docsHref(currentSrcDir)}
+                    {mermaidTheme}
+                    {mermaidThemes}
+                    enableImagePreview={markdownImagePreview}
+                    shikiExtraLangs={Array.isArray(shiki?.extraLangs) ? shiki.extraLangs : []}
+                    colorTheme={theme}
+                    extraRehypePlugins={siteRenderPlugins}
+                />
+                {@render pageEnd()}
+            {/if}
+        {:catch}
+            <p class="fetch-error">Could not load page.</p>
+        {/await}
+    {/if}
+{/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_static_element_interactions -->
 {#if pdfBookId === ""}
@@ -1769,7 +1821,7 @@
         showAiButton={aiEnabled && !aiPageMode}
         onOpenAiPage={() => router.navigate(aiRoute)}
         versionOptions={manifestVersionOptions}
-        activeVersion={activeDocsVersion}
+        activeVersion={activeDocsVersion ?? resolvedDefaultVersion}
         {versionMenuLabel}
         {versionStatusText}
         onVersionChange={navigateToVersion}
@@ -1777,6 +1829,12 @@
         navigate={navigateInternal}
         {navigateHome}
         onOpenSearch={() => (searchOpen = true)}
+        showMenuButton={hasDrawer}
+        {menuOpen}
+        menuLabel={sidebarMenuLabel}
+        menuId={DRAWER_ID}
+        bind:menuButton
+        onToggleMenu={toggleMenu}
     />
 
     {#if showOutdatedVersionNotice && defaultVersionEntry && activeVersionEntry}
@@ -1794,16 +1852,38 @@
     {/if}
 
     <div class="greg-body" class:aside-left={asideMode === "left"}>
-        {#if showSidebar}
-            <aside bind:this={sp.aside}>
-                <DocsNavigation
-                    {menu}
-                    srcDir={currentSrcDir}
-                    ariaLabel={sidebarMenuLabel}
-                    active={routePath}
-                    navigate={navigateInternal}
-                />
+        {#if hasDrawer}
+            <aside
+                id={DRAWER_ID}
+                class="greg-sidebar"
+                class:drawer-only={!showSidebar}
+                class:open={menuOpen}
+                bind:this={sp.aside}
+            >
+                {#if nav.length || socialLinks.length}
+                    <DrawerNav {nav} {socialLinks} navigate={navigateFromMenu} />
+                {/if}
+                {#if showSidebar}
+                    <DocsNavigation
+                        {menu}
+                        srcDir={currentSrcDir}
+                        ariaLabel={sidebarMenuLabel}
+                        active={routePath}
+                        navigate={navigateFromMenu}
+                    />
+                {/if}
             </aside>
+            {#if menuOpen}
+                <button
+                    class="drawer-backdrop"
+                    type="button"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    onclick={() => (menuOpen = false)}
+                ></button>
+            {/if}
+        {/if}
+        {#if showSidebar}
             <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_static_element_interactions -->
             <div
                 class="splitter"
@@ -1823,154 +1903,19 @@
             class:layout-page={activeLayout === "page"}
             onclick={handleInternalLinks}
             tabindex="-1"
+            inert={menuOpen}
         >
             {#if activeLayout === "home"}
                 <LayoutHome
                     hero={resolvedHero}
                     features={resolvedFeatures}
-                />
+                >
+                    {#if router.activeMarkdownPath}
+                        <div class="home-content">{@render pageContent()}</div>
+                    {/if}
+                </LayoutHome>
             {:else if router.activeMarkdownPath}
-                {#if useCompiledRenderer}
-                    {#await loadCompiledMarkdown(router.activeMarkdownPath)}
-                        <div class="spinner-wrap">
-                            <Spinner />
-                        </div>
-                    {:then compiledModule}
-                        {#if compiledModule}
-                            {#if breadcrumb}
-                                <Breadcrumb
-                                    items={breadcrumbItems}
-                                    navigate={navigateInternal}
-                                    srcDir={currentSrcDir}
-                                />
-                            {/if}
-                            {@const CompiledPage = compiledModule.default}
-                            <div class="markdown-renderer markdown-body">
-                                <CompiledPage />
-                            </div>
-                            {#if lastModified && activeFrontmatter?._mtime}
-                                {@const lmLabel =
-                                    (typeof lastModified === "object"
-                                        ? lastModified.text
-                                        : null) ?? "Last updated:"}
-                                {@const lmFmt =
-                                    resolveLastModifiedFormat(lastModified)}
-                                {@const lmLocale =
-                                    resolveLastModifiedLocale(lastModified)}
-                                <p class="doc-last-modified">
-                                    {lmLabel}
-                                    {new Intl.DateTimeFormat(
-                                        lmLocale,
-                                        lmFmt,
-                                    ).format(new Date(activeFrontmatter._mtime))}
-                                </p>
-                            {/if}
-                            {#if activeLayout === "doc"}
-                                <PrevNext
-                                    prev={prevNext.prev}
-                                    next={prevNext.next}
-                                    prevLabel={docFooterPrevLabel || undefined}
-                                    nextLabel={docFooterNextLabel || undefined}
-                                    navigate={navigateInternal}
-                                />
-                            {/if}
-                        {:else}
-                            <p class="fetch-error">Could not load page.</p>
-                        {/if}
-                    {:catch}
-                        <p class="fetch-error">Could not load page.</p>
-                    {/await}
-                {:else}
-                    {#await fetchMarkdown(activeMarkdownFetchPath || router.activeMarkdownPath)}
-                        <div class="spinner-wrap">
-                            <Spinner />
-                        </div>
-                    {:then markdown}
-                        {#if breadcrumb}
-                            <Breadcrumb
-                                items={breadcrumbItems}
-                                navigate={navigateInternal}
-                                srcDir={currentSrcDir}
-                            />
-                        {/if}
-                        <MarkdownRenderer
-                            {markdown}
-                            baseUrl={activeMarkdownFetchPath || router.activeMarkdownPath}
-                            docsPrefix={withBase(currentSrcDir)}
-                            {mermaidTheme}
-                            {mermaidThemes}
-                            enableImagePreview={markdownImagePreview}
-                            shikiExtraLangs={Array.isArray(shiki?.extraLangs) ? shiki.extraLangs : []}
-                            colorTheme={theme}
-                            extraRehypePlugins={siteRenderPlugins}
-                        />
-                        {#if lastModified && activeFrontmatter?._mtime}
-                            {@const lmLabel =
-                                (typeof lastModified === "object"
-                                    ? lastModified.text
-                                    : null) ?? "Last updated:"}
-                            {@const lmFmt =
-                                resolveLastModifiedFormat(lastModified)}
-                            {@const lmLocale =
-                                resolveLastModifiedLocale(lastModified)}
-                            <p class="doc-last-modified">
-                                {lmLabel}
-                                {new Intl.DateTimeFormat(lmLocale, lmFmt).format(
-                                    new Date(activeFrontmatter._mtime),
-                                )}
-                            </p>
-                        {/if}
-                        {#if
-                            editLink?.pattern &&
-                            router.activeMarkdownPath &&
-                            activeLayout === "doc"
-                        }
-                            {@const editPath = router.activeMarkdownPath
-                                .replace(normalizeSrcDir(configuredSrcDir), "")
-                                .replace(/^\//, "")}
-                            <p class="doc-edit-link">
-                                <a
-                                    href={editLink.pattern.replace(
-                                        /:path/g,
-                                        editPath,
-                                    )}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >{editLink.text ?? "Edit this page"}</a>
-                            </p>
-                        {/if}
-                        {#if
-                            editLink?.pattern &&
-                            router.activeMarkdownPath &&
-                            activeLayout === "doc"
-                        }
-                            {@const editPath = router.activeMarkdownPath
-                                .replace(normalizeSrcDir(configuredSrcDir), "")
-                                .replace(/^\//, "")}
-                            <p class="doc-edit-link">
-                                <a
-                                    href={editLink.pattern.replace(
-                                        /:path/g,
-                                        editPath,
-                                    )}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >{editLink.text ?? "Edit this page"}</a>
-                            </p>
-                        {/if}
-                        {#if activeLayout === "doc"}
-                            <PrevNext
-                                prev={prevNext.prev}
-                                next={prevNext.next}
-                                prevLabel={docFooterPrevLabel || undefined}
-                                nextLabel={docFooterNextLabel || undefined}
-                                navigate={navigateInternal}
-                            />
-                        {/if}
-                    {:catch}
-                        <p class="fetch-error">Could not load page.</p>
-                    {/await}
-                {/if}
+                {@render pageContent()}
             {:else if notFound}
                 <div class="not-found">
                     <p class="not-found-code">404</p>
@@ -1979,7 +1924,7 @@
                     <p class="not-found-path"><code>{router.active}</code></p>
                     <!-- svelte-ignore a11y_invalid_attribute -->
                     <a
-                        href={withBase(currentSrcDir)}
+                        href={docsHref(currentSrcDir)}
                         onclick={(e) => {
                             e.preventDefault();
                             navigateInternal(currentSrcDir);
@@ -2027,6 +1972,7 @@
             onClose={() => (searchOpen = false)}
             onNavigate={navigateInternalWithAnchor}
             localeSrcDir={currentSrcDir}
+            indexUrl={withBase(applyCurrentVersionPrefix("/search-index.json"))}
             allLocaleSrcDirs={localeContext.allSrcDirs}
             baseSrcDir={normalizeSrcDir(configuredSrcDir)}
             {searchModalLabel}
@@ -2245,6 +2191,93 @@
             padding-bottom: 0.5rem;
             margin-bottom: 0.5rem;
             color: var(--greg-color);
+        }
+    }
+
+    /* As wide as the features above it. */
+    .home-content > :global(.markdown-renderer) {
+        max-width: calc(1152px + 2 * var(--home-gutter, 24px));
+        margin: 3rem auto;
+        padding-inline: var(--home-gutter, 24px);
+    }
+
+    @media (min-width: 640px) {
+        .home-content {
+            --home-gutter: 48px;
+        }
+    }
+
+    @media (min-width: 960px) {
+        .home-content {
+            --home-gutter: 64px;
+        }
+    }
+
+    .drawer-only,
+    .drawer-backdrop {
+        display: none;
+    }
+
+    @media (max-width: 1100px) {
+        aside.greg-aside-outline {
+            display: none;
+        }
+    }
+
+    @media (max-width: 900px) {
+        .greg {
+            height: 100dvh;
+        }
+
+        .splitter {
+            display: none;
+        }
+
+        aside.greg-sidebar {
+            display: flex;
+            position: fixed;
+            z-index: 20;
+            top: var(--greg-header-height);
+            bottom: 0;
+            left: 0;
+            /* Over the width set by dragging the splitter on a larger screen. */
+            width: min(20rem, 85vw) !important;
+            visibility: hidden;
+            transform: translateX(-100%);
+            transition: transform 0.2s, visibility 0.2s;
+
+            &.open {
+                visibility: visible;
+                transform: none;
+                /* Visible at once, so that it can take the focus. */
+                transition: transform 0.2s;
+            }
+        }
+
+        .drawer-backdrop {
+            display: block;
+            position: fixed;
+            z-index: 19;
+            inset: var(--greg-header-height) 0 0;
+            padding: 0;
+            border: none;
+            background: rgb(0 0 0 / 0.45);
+        }
+
+        main {
+            min-width: 0;
+            padding: 1.25rem 1rem 4rem;
+
+            &.layout-home {
+                padding-inline: 0;
+            }
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        aside.greg-sidebar,
+        aside.greg-sidebar.open {
+            transition: none;
         }
     }
 

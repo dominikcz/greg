@@ -8,6 +8,11 @@
  *   // → Record<string, { title?, order?, layout?, hero?, features?, ... }>
  *   // keys are route-prefixed paths, e.g. '/docs/guide/index.md'
  *
+ * Pages with `renderer: mdsvex` are Svelte components; their loaders are exposed as
+ *
+ *   import compiledPages from 'virtual:greg-compiled-pages';
+ *   // → Record<string, () => Promise<{ default: Component }>>, with the same keys
+ *
  * HMR: when a .md file changes its virtual module is invalidated so the dev
  * server reloads navigation/layout info without a full page reload.
  */
@@ -18,6 +23,8 @@ import { load as loadYaml } from 'js-yaml';
 
 const VIRTUAL_ID = 'virtual:greg-frontmatter';
 const RESOLVED_ID = '\0' + VIRTUAL_ID;
+const COMPILED_ID = 'virtual:greg-compiled-pages';
+const RESOLVED_COMPILED_ID = '\0' + COMPILED_ID;
 
 /** Extract the YAML block between the first pair of `---` lines. */
 function parseFrontmatter(content) {
@@ -53,10 +60,16 @@ function isTraversableDirectory(entry, fullPath) {
  * Keys are URL paths prefixed with `srcDir` (e.g. '/docs/guide/index.md').
  * Shared by the virtual module and the `greg pdf` CLI.
  */
-export function collectFrontmatters({ root = process.cwd(), docsDir = 'docs', srcDir = '/docs' } = {}) {
+export function collectFrontmatters(options = {}) {
+    return Object.fromEntries(
+        [...collectPages(options)].map(([key, page]) => [key, page.frontmatter]),
+    );
+}
+
+function collectPages({ root = process.cwd(), docsDir = 'docs', srcDir = '/docs' } = {}) {
     const absDirs = (Array.isArray(docsDir) ? docsDir : [docsDir]).map(d => path.resolve(root, d));
     const normalizedSrcDir = normalizeSrcDir(srcDir);
-    const entries = {};
+    const pages = new Map();
 
     function walk(dir, baseDir) {
         let items;
@@ -72,12 +85,16 @@ export function collectFrontmatters({ root = process.cwd(), docsDir = 'docs', sr
                     ? `/${rel}`
                     : `${normalizedSrcDir}/${rel}`; // e.g. /docs/guide/index.md
                 try {
-                    const content = fs.readFileSync(full, 'utf8');
+                    // Some editors start a file with a byte order mark, which would hide the frontmatter.
+                    const content = fs.readFileSync(full, 'utf8').replace(/^\uFEFF/, '');
                     const stat = fs.statSync(full);
-                    entries[viteKey] = {
-                        ...parseFrontmatter(content),
-                        _mtime: stat.mtime.toISOString(),
-                    };
+                    pages.set(viteKey, {
+                        file: full.replace(/\\/g, '/'),
+                        frontmatter: {
+                            ...parseFrontmatter(content),
+                            _mtime: stat.mtime.toISOString(),
+                        },
+                    });
                 } catch { /* skip unreadable files */ }
             }
         }
@@ -86,7 +103,7 @@ export function collectFrontmatters({ root = process.cwd(), docsDir = 'docs', sr
     for (const absDocsDir of absDirs) {
         walk(absDocsDir, absDocsDir);
     }
-    return entries;
+    return pages;
 }
 
 // ---------------------------------------------------------------------------
@@ -100,6 +117,13 @@ export function vitePluginFrontmatter({ docsDir = 'docs', srcDir = '/docs' } = {
         return `export default ${JSON.stringify(collectFrontmatters({ root, docsDir, srcDir }))};`;
     }
 
+    function buildCompiledModule() {
+        const loaders = [...collectPages({ root, docsDir, srcDir })]
+            .filter(([, page]) => page.frontmatter.renderer === 'mdsvex')
+            .map(([key, page]) => `${JSON.stringify(key)}: () => import(${JSON.stringify(page.file)})`);
+        return `export default {\n${loaders.join(',\n')}\n};`;
+    }
+
     return {
         name: 'greg:frontmatter',
 
@@ -109,19 +133,21 @@ export function vitePluginFrontmatter({ docsDir = 'docs', srcDir = '/docs' } = {
 
         resolveId(id) {
             if (id === VIRTUAL_ID) return RESOLVED_ID;
+            if (id === COMPILED_ID) return RESOLVED_COMPILED_ID;
         },
 
         load(id) {
             if (id === RESOLVED_ID) return buildModule();
+            if (id === RESOLVED_COMPILED_ID) return buildCompiledModule();
         },
 
         handleHotUpdate({ file, server }) {
             if (file.endsWith('.md')) {
-                const mod = server.moduleGraph.getModuleById(RESOLVED_ID);
-                if (mod) {
-                    server.moduleGraph.invalidateModule(mod);
-                    server.hot.send({ type: 'full-reload' });
-                }
+                const modules = [RESOLVED_ID, RESOLVED_COMPILED_ID]
+                    .map((id) => server.moduleGraph.getModuleById(id))
+                    .filter(Boolean);
+                for (const mod of modules) server.moduleGraph.invalidateModule(mod);
+                if (modules.length) server.hot.send({ type: 'full-reload' });
             }
         },
     };

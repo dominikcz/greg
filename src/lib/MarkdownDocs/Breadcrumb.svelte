@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { withBase } from "./common";
+    import { getDocsHref } from "./docsHref";
     type BreadcrumbItem = { label: string; link: string };
 
     type Props = {
@@ -9,6 +9,7 @@
         srcDir: string;
     };
     let { items, navigate, srcDir }: Props = $props();
+    const docsHref = getDocsHref();
 
     // Skip the docs-root node and only render when there are at least two levels.
     const display = $derived(items.filter((i) => i.link !== srcDir));
@@ -20,7 +21,7 @@
             {#if i > 0}<span class="sep" aria-hidden="true">/</span>{/if}
             {#if i < display.length - 1}
                 <a
-                    href={withBase(item.link)}
+                    href={docsHref(item.link)}
                     class="crumb"
                     onclick={(e) => {
                         e.preventDefault();

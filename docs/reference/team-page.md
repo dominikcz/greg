@@ -1,5 +1,6 @@
-﻿---
+---
 title: Team Page
+renderer: mdsvex
 ---
 
 # Team Page
@@ -176,9 +177,11 @@ A section within a `<TeamPage>`. Accepts `title` / `lead` props and children.
 
 The `icon` property of a `SocialLinkItem` can be:
 
-- A **string** name of a built-in icon. Supported values: `github`, `twitter`,
-  `x`, `linkedin`, `discord`, `facebook`, `instagram`, `mastodon`, `npm`,
-  `slack`, `youtube`.
+- A **string** name of a built-in icon. Supported values: `bluesky`,
+  `discord`, `facebook`, `github`, `gitlab`, `instagram`, `linkedin`, `mastodon`,
+  `npm`, `slack`, `twitter`, `x`, `youtube`. Any other
+  [Simple Icons](https://simpleicons.org) name works too, but the visitor's browser
+  downloads that icon from `api.iconify.design`.
 - An **object** `{ svg: string }` with custom SVG markup.
 
 ```md

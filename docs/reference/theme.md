@@ -132,6 +132,17 @@ Hover visuals are controlled by splitter-specific CSS variables
 global accent token.
 
 
+## Small screens
+
+- Up to **1100px** the "On this page" outline is hidden.
+- Up to **900px** the sidebar becomes a drawer, opened with the menu button in
+  the header. It also holds the top navigation and the social links, so it is
+  available on pages without a sidebar too.
+
+The drawer closes after choosing a page, with <kbd>Esc</kbd>, or by clicking
+outside of it. Its button is labelled with `sidebarMenuLabel`.
+
+
 ## Code highlighting theme
 
 Code blocks are highlighted by Shiki. Greg uses dual themes by default:

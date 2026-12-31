@@ -1,5 +1,6 @@
 ---
 title: Team Page
+renderer: mdsvex
 ---
 
 # Team Page
@@ -174,7 +175,7 @@ Przyjmuje właściwości `title` / `lead` oraz `children`.
 
 `icon` w `SocialLinkItem` może być:
 
-- napisem wbudowanej ikony (`github`, `twitter`, `x`, `linkedin`, `discord`, `facebook`, `instagram`, `mastodon`, `npm`, `slack`, `youtube`),
+- napisem wbudowanej ikony (`bluesky`, `discord`, `facebook`, `github`, `gitlab`, `instagram`, `linkedin`, `mastodon`, `npm`, `slack`, `twitter`, `x`, `youtube`); inne nazwy z [Simple Icons](https://simpleicons.org) też działają, ale przeglądarka czytelnika pobiera wtedy ikonę z `api.iconify.design`,
 - obiektem `{ svg: string }` z własnym SVG.
 
 ```md

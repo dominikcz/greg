@@ -26,10 +26,9 @@ The API is considered stable as of v1.0.
 
 <Badge type="warning">experimental</Badge>
 
-::: info .svx files
-In `.svx` files you can also write arbitrary Svelte markup with full reactivity
-(`$state`, event handlers, etc.). In runtime `.md` files only the registered
-built-in components are hydrated.
+::: info More Svelte
+Reactive state, event handlers and attributes with `{…}` need `renderer: mdsvex`
+in the frontmatter. See [Using Svelte](../using-svelte).
 :::
 
 ## Mermaid diagrams

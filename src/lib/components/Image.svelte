@@ -1,10 +1,15 @@
 <script lang="ts">
+    import { withBaseImage } from "../MarkdownDocs/common";
+
     /**
      * ThemeableImage — same shape as VitePress:
      *   - string                            → simple src
      *   - { src: string; alt?: string }     → simple src + alt
      *   - { dark: Image; light: Image; alt?: string }  → theme-aware pair
+     *
+     * In Markdown, where attributes are plain text, use `src` and optionally `dark`.
      */
+
     type SimpleImage =
         | string
         | {
@@ -17,14 +22,24 @@
     type GregImage = SimpleImage | ThemeImage;
 
     type Props = {
-        image: GregImage;
+        image?: GregImage;
+        /** Image for the light theme, or for both when `dark` is not given. */
+        src?: string;
+        /** Image for the dark theme. */
+        dark?: string;
         alt?: string;
         class?: string;
         width?: number | string;
         height?: number | string;
     };
 
-    let { image, alt, class: cls = "", width, height }: Props = $props();
+    let { image: source, src, dark, alt, class: cls = "", width, height }: Props = $props();
+
+    const image = $derived.by((): GregImage | undefined => {
+        if (source) return withBaseImage(source);
+        if (src && dark) return withBaseImage({ light: src, dark });
+        return withBaseImage(src || dark);
+    });
 
     function isThemePair(img: GregImage): img is ThemeImage {
         return typeof img === "object" && "dark" in img && "light" in img;

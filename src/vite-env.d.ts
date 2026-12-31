@@ -10,6 +10,8 @@ declare module 'virtual:greg-frontmatter' {
         title?: string;
         order?: number;
         layout?: 'doc' | 'home' | 'page';
+        /** `mdsvex` compiles the page as a Svelte component. */
+        renderer?: 'runtime' | 'mdsvex';
         hero?: {
             name?: string;
             text?: string;
@@ -32,6 +34,12 @@ declare module 'virtual:greg-frontmatter' {
     };
     const frontmatters: Record<string, FrontmatterEntry>;
     export default frontmatters;
+}
+
+declare module 'virtual:greg-compiled-pages' {
+    /** Loaders of the pages with `renderer: mdsvex`, by the same keys as the frontmatter. */
+    const compiledPages: Record<string, () => Promise<{ default: import('svelte').Component }>>;
+    export default compiledPages;
 }
 
 declare module 'virtual:greg-config' {

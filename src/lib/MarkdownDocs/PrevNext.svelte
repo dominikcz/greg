@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { withBase } from "./common";
+    import { getDocsHref } from "./docsHref";
     type NavItem = { label: string; link: string } | null;
 
     type Props = {
@@ -18,6 +18,7 @@
         nextLabel = "Next",
         navLabel = "Previous and next pages",
     }: Props = $props();
+    const docsHref = getDocsHref();
 </script>
 
 {#if prev || next}
@@ -25,7 +26,7 @@
         <div class="side">
             {#if prev}
                 <a
-                    href={withBase(prev.link)}
+                    href={docsHref(prev.link)}
                     class="link"
                     onclick={(e) => {
                         e.preventDefault();
@@ -40,7 +41,7 @@
         <div class="side right">
             {#if next}
                 <a
-                    href={withBase(next.link)}
+                    href={docsHref(next.link)}
                     class="link"
                     onclick={(e) => {
                         e.preventDefault();

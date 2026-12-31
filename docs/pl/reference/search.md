@@ -227,7 +227,7 @@ search: {
 ```
 
 Wymagany plugin Vite (`vitePluginAiServer`) oraz konfiguracja serwera AI w
-produkcji opisane są w [Przewodniku po rozpoczęciu pracy](/docs/pl/guide/getting-started).
+produkcji opisane są w [Przewodniku po rozpoczęciu pracy](/guide/getting-started).
 
 ### Przechowywanie danych AI w runtime
 

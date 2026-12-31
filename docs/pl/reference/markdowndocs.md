@@ -81,7 +81,7 @@ export default {
         darkModeSwitchLabel: 'Wygląd',
         lightModeSwitchTitle: 'Przełącz na jasny motyw',
         darkModeSwitchTitle: 'Przełącz na ciemny motyw',
-        docFooter: { prev: 'Poprzednia', next: 'Nastepna' },
+        docFooter: { prev: 'Poprzednia', next: 'Następna' },
       },
     },
   },
@@ -211,18 +211,14 @@ Renderowane, gdy aktywna ścieżka nie pasuje do żadnego pliku Markdown.
 `vitePluginSearchIndex` musi być dodany do `vite.config.js`, żeby zbudować indeks wyszukiwania:
 
 ```js
-import { vitePluginSearchIndex } from '@dominikcz/greg/plugins';
+import { vitePluginGregConfig, vitePluginSearchIndex } from '@dominikcz/greg/plugins';
 
 export default defineConfig({
   plugins: [
     svelte(),
+    vitePluginGregConfig(), // definiuje też alias $components
     vitePluginSearchIndex({ docsDir: 'docs', srcDir: '/' }),
   ],
-  resolve: {
-    alias: {
-      '$components': resolve('./src/lib/components'),
-    },
-  },
 });
 ```
 

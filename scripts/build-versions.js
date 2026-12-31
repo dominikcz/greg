@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { loadGregConfig } from '../src/lib/MarkdownDocs/loadGregConfig.js';
 import {
     buildDefaultVersionPathPrefix,
@@ -26,6 +27,8 @@ import {
 } from '../src/lib/MarkdownDocs/versioningDefaults.js';
 
 const PROJECT_ROOT = process.cwd();
+/** Greg itself, which in a project that uses it is somewhere in node_modules. */
+const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function parseArgs(argv) {
     const out = {
@@ -167,14 +170,21 @@ function computeWorkspaceBuildFingerprint() {
         'greg.config.js',
         'greg.config.ts',
         'package.json',
+        'svelte.config.js',
+        'index.html',
         'src/main.js',
+        'src/main.ts',
+        'src/app.css',
         'src/App.svelte',
-        'src/lib/MarkdownDocs',
-        'scripts/generate-static.js',
     ];
+    // A new release of Greg has to rebuild the versions too.
+    const gregInputs = ['package.json', 'svelte.config.js', 'src/lib', 'scripts/generate-static.js'];
 
-    const files = inputs
-        .flatMap((item) => collectFilesRecursively(path.resolve(PROJECT_ROOT, item)))
+    const files = [
+        ...inputs.map((item) => path.resolve(PROJECT_ROOT, item)),
+        ...gregInputs.map((item) => path.join(PACKAGE_ROOT, item)),
+    ]
+        .flatMap((item) => collectFilesRecursively(item))
         .sort((a, b) => a.localeCompare(b));
 
     if (files.length === 0) return 'no-workspace-inputs';
@@ -287,7 +297,7 @@ function runViteBuild(args) {
         env,
     });
 
-    const staticScript = path.resolve(PROJECT_ROOT, 'scripts/generate-static.js');
+    const staticScript = path.join(PACKAGE_ROOT, 'scripts/generate-static.js');
     runCommand(process.execPath, [
         staticScript,
         '--docsDir', docsDir,

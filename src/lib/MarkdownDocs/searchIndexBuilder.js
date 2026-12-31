@@ -68,6 +68,8 @@ export function cleanMarkdown(text) {
 		.replace(/___([^_]+)___/g, '$1')
 		.replace(/__([^_]+)__/g, '$1')
 		.replace(/_([^_]+)_/g, '$1')
+		.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ') // code of a Svelte page
+		.replace(/^\s*:{3,}[ \t]*[\w-]*/gm, '')       // container markers — keep the title
 		.replace(/<[^>]+>/g, ' ')                      // HTML tags
 		.replace(/^[-*_]{3,}\s*$/gm, '')               // horizontal rules
 		.replace(/^>\s*/gm, '')                        // blockquotes
@@ -222,7 +224,7 @@ function resolveIncludeContent(rawSpec, currentDir, docsDir, sourceRoot, stack) 
 
 	if (stack.includes(includePath) || !existsSync(includePath)) return '';
 
-	let content = readFileSync(includePath, 'utf-8');
+	let content = readFileSync(includePath, 'utf-8').replace(/^\uFEFF/, '');
 	if (parsed.regionOrAnchor) {
 		const byRegion = selectRegion(content, parsed.regionOrAnchor);
 		content = byRegion === content
@@ -339,13 +341,14 @@ export function buildSearchIndex(docsDir, srcDir) {
 
 			for (const filePath of files) {
 				let content;
-				try { content = readFileSync(filePath, 'utf-8'); } catch { continue; }
+				try { content = readFileSync(filePath, 'utf-8').replace(/^\uFEFF/, ''); } catch { continue; }
 				content = resolveMarkdownIncludes(content, dirname(filePath), dir, sourceRoot, [filePath]);
 
 				const relPath = relative(dir, filePath)
 					.replace(/\\/g, '/')
 					.replace(/\.md$/, '');
 
+				/** @type {string} */
 				let routePath;
 				if (relPath === 'index') {
 					routePath = srcDir;
@@ -354,6 +357,8 @@ export function buildSearchIndex(docsDir, srcDir) {
 				} else {
 					routePath = srcDir + '/' + relPath;
 				}
+
+				if (routePath) routePath = routePath.replace(/\/{2,}/g, '/');
 
 				const sections = extractSections(content);
 				const title =

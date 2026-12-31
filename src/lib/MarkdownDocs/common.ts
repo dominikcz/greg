@@ -1,4 +1,6 @@
 import gregConfig from "virtual:greg-config";
+import { prefixBase } from "./assetUrls.js";
+import { stripBase } from "./versionPaths.js";
 
 const EXTERNAL_RE = /^(?:[a-z][a-z\d+\-.]*:|\/\/)/i;
 const SLASHES_RE = /\/+/g;
@@ -33,11 +35,23 @@ export function withBase(path: string): string {
     return joinPath(pathConfig.base, path);
 }
 
+/**
+ * Applies the site base to an image given as a path, `{ src }` or a `{ light, dark }` pair.
+ * Safe to call again on the result; anything that is not a root-relative path stays as it is.
+ */
+export function withBaseImage<T>(image: T): T {
+    if (typeof image === "string") return prefixBase(image, pathConfig.base) as T;
+    if (!image || typeof image !== "object") return image;
+    const result = { ...image } as Record<string, unknown>;
+    for (const key of ["src", "light", "dark"]) {
+        if (key in result) result[key] = withBaseImage(result[key]);
+    }
+    return result as T;
+}
+
 export function withoutBase(path: string): string {
     if (EXTERNAL_RE.test(path) || !path.startsWith("/")) return path;
-    const base = pathConfig.base;
-    if (base && path.startsWith(base)) return joinPath('/', path.slice(base.length));
-    return path;
+    return stripBase(path, pathConfig.base);
 }
 
 /**

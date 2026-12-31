@@ -13,6 +13,9 @@
 
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
+import { stripBase } from './versionPaths.js';
+import { isolateContainers } from './remarkContainers.js';
+import { renameImageTags, resolveAssetUrl, rewriteHtmlAssetUrls } from './assetUrls.js';
 
 // ── Regex patterns (same as remarkImports) ────────────────────────────────────
 
@@ -63,6 +66,12 @@ function resolveImportUrl(specifier, currentDirUrl, docsPrefix, siteBase = '/') 
     // /absolute → inside docsPrefix
     if (specifier.startsWith('/')) {
         if (specifier === cleanPrefix || specifier.startsWith(cleanPrefix + '/')) return specifier;
+        // The author may have written the docs prefix, but does not know the base and the version.
+        const segments = stripBase(cleanPrefix, siteBase).split('/').filter(Boolean);
+        for (let i = 0; i < segments.length; i++) {
+            const written = '/' + segments.slice(i).join('/');
+            if (specifier === written || specifier.startsWith(written + '/')) return cleanPrefix + specifier.slice(written.length);
+        }
         return cleanPrefix + specifier;
     }
 
@@ -94,6 +103,21 @@ function normalizeInternalLinkUrl(url) {
     return (normalized || '.') + hashPart;
 }
 
+/**
+ * The address a Markdown link leads to, with the docs prefix and without .md/.html.
+ * @param {string} url
+ * @param {string} currentDirUrl
+ * @param {string} docsPrefix
+ * @param {string} siteBase
+ */
+export function resolveLinkUrl(url, currentDirUrl, docsPrefix, siteBase) {
+    if (url.startsWith('#') || EXTERNAL_URL_RE.test(url)) return url;
+    const hashIdx = url.indexOf('#');
+    const hash = hashIdx >= 0 ? url.slice(hashIdx) : '';
+    const target = hashIdx >= 0 ? url.slice(0, hashIdx) : url;
+    return normalizeInternalLinkUrl(resolveImportUrl(target, currentDirUrl, docsPrefix, siteBase)) + hash;
+}
+
 function expandAliasInUrls(node, currentDirUrl, docsPrefix, siteBase) {
     if (node.type === 'link' && typeof node.url === 'string') {
         if (node.url.startsWith('#')) return;
@@ -102,6 +126,9 @@ function expandAliasInUrls(node, currentDirUrl, docsPrefix, siteBase) {
             const resolved = resolveImportUrl(node.url, currentDirUrl, docsPrefix, siteBase);
             node.url = normalizeInternalLinkUrl(resolved);
         }
+    }
+    if (node.type === 'image' && typeof node.url === 'string') {
+        node.url = resolveAssetUrl(node.url, currentDirUrl, siteBase);
     }
 }
 
@@ -282,7 +309,7 @@ async function buildIncludeNodes(rawSpec, currentDirUrl, docsPrefix, siteBase) {
         return { nodes: [{ type: 'html', value: content }], includeDirUrl };
     }
 
-    const tree = unified().use(remarkParse).parse(content);
+    const tree = unified().use(remarkParse).parse(isolateContainers(content));
     const includeDirUrl = url.substring(0, url.lastIndexOf('/') + 1);
     return { nodes: tree.children ?? [], includeDirUrl };
 }
@@ -322,6 +349,7 @@ async function transformChildren(children, currentDirUrl, docsPrefix, siteBase, 
                 i -= 1;
                 continue;
             }
+            node.value = renameImageTags(rewriteHtmlAssetUrls(node.value ?? '', nodeDir, siteBase));
         }
 
         if (Array.isArray(node?.children)) {

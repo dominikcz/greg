@@ -261,7 +261,7 @@ function toFence(lang, meta, code) {
 
 async function readText(filePath) {
     try {
-        return await fs.readFile(filePath, 'utf8');
+        return (await fs.readFile(filePath, 'utf8')).replace(/^\uFEFF/, '');
     } catch (err) {
         if (err?.code === 'ENOENT') return null;
         throw err;
@@ -386,7 +386,7 @@ async function main() {
     let written = 0;
 
     for (const file of files) {
-        const src = await fs.readFile(file.abs, 'utf8');
+        const src = (await fs.readFile(file.abs, 'utf8')).replace(/^\uFEFF/, '');
         const resolved = await resolveMarkdownContent(src, path.dirname(file.abs), context, [file.abs]);
 
         const outPath = path.join(outDirAbs, file.rel);

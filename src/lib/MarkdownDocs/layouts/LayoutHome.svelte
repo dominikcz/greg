@@ -2,7 +2,7 @@
     import type { Snippet } from "svelte";
     import Hero from "$components/Hero.svelte";
     import Features from "$components/Features.svelte";
-    import { withBase } from "../common";
+    import { getDocsHref } from "../docsHref";
 
     type HeroAction = {
         theme?: "brand" | "alt";
@@ -33,6 +33,7 @@
     };
 
     let { hero, features, children }: Props = $props();
+    const docsHref = getDocsHref();
 </script>
 
 <div class="home-layout">
@@ -42,11 +43,11 @@
             text={hero.text}
             tagline={hero.tagline}
             image={hero.image as any}
-            actions={hero.actions?.map((a) => ({ ...a, link: withBase(a.link) }))}
+            actions={hero.actions?.map((a) => ({ ...a, link: docsHref(a.link) }))}
         />
     {/if}
     {#if features?.length}
-        <Features features={features.map((f) => ({ ...f, link: f.link ? withBase(f.link) : f.link }))} />
+        <Features features={features.map((f) => ({ ...f, link: f.link ? docsHref(f.link) : f.link }))} />
     {/if}
     {@render children?.()}
 </div>

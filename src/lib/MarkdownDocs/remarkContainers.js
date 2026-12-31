@@ -93,6 +93,38 @@ function containerBlockNode(type, rawTitle, children) {
 	};
 }
 
+const FENCE_RE = /^[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)*(`{3,}|~{3,})(.*)$/;
+
+/**
+ * Puts blank lines around `:::` lines. Without them Markdown takes a marker for a part of the
+ * paragraph, list item or table next to it, and the container is not recognized.
+ * Code blocks stay as they are.
+ * @param {string} markdown
+ */
+export function isolateContainers(markdown) {
+	const out = [];
+	let fence = '';
+	let gap = false;
+	for (const line of String(markdown).replace(/^\uFEFF/, '').split('\n')) {
+		const text = line.trimEnd();
+		const isBlank = !text.trim();
+		const fenceMatch = text.match(FENCE_RE);
+		let isMarker = false;
+		if (fence) {
+			if (fenceMatch?.[1].startsWith(fence) && !fenceMatch[2].trim()) fence = '';
+		} else if (fenceMatch && !(fenceMatch[1][0] === '`' && fenceMatch[2].includes('`'))) {
+			fence = fenceMatch[1];
+		} else if (/^ {0,3}:::/.test(text)) {
+			const type = (text.trim().match(OPEN_LINE_RE)?.[1] ?? '').toLowerCase();
+			isMarker = CLOSE_LINE_RE.test(text.trim()) || knownTypes.includes(type) || targetTypes.includes(type);
+		}
+		if (((isMarker && out.length > 0) || gap) && !isBlank && out.at(-1)?.trim()) out.push('');
+		out.push(line);
+		gap = isMarker;
+	}
+	return out.join('\n');
+}
+
 /** Recursively extracts plain text from an mdast node. */
 function nodeToText(node) {
 	if (node.type === 'text' || node.type === 'inlineCode') return node.value ?? '';
@@ -299,7 +331,9 @@ function applyContainerPasses(children) {
 	}
 
 	// Pass 2 — multi-node ::: containers (blank lines or block elements inside)
+	/** @type {{ openIdx: number, closeIdx: number, type: string, title: string }[]} */
 	const spans = [];
+	/** @type {{ openIdx: number, type: string, title: string }[]} */
 	const stack = [];
 	for (let i = 0; i < children.length; i++) {
 		const node = children[i];
@@ -314,13 +348,18 @@ function applyContainerPasses(children) {
 		}
 		if (CLOSE_LINE_RE.test(text) && stack.length > 0) {
 			const frame = stack.pop();
-			if (stack.length === 0) spans.push({ ...frame, closeIdx: i });
+			if (frame && stack.length === 0) spans.push({ ...frame, closeIdx: i });
 		}
 	}
 	for (const { openIdx, closeIdx, type, title: rawTitle } of spans.reverse()) {
 		const lcType = type.toLowerCase();
-		if (!knownTypes.includes(lcType) && !targetTypes.includes(lcType)) continue;
 		const innerNodes = children.slice(openIdx + 1, closeIdx);
+		// Containers inside this one.
+		applyContainerPasses(innerNodes);
+		if (!knownTypes.includes(lcType) && !targetTypes.includes(lcType)) {
+			children.splice(openIdx + 1, closeIdx - openIdx - 1, ...innerNodes);
+			continue;
+		}
 		children.splice(openIdx, closeIdx - openIdx + 1, containerBlockNode(lcType, rawTitle, innerNodes));
 	}
 }
@@ -376,6 +415,8 @@ export function rehypeContainers(userOptions = {}) {
 					],
 				});
 			}
+			// Go on from the new element, to reach the containers inside of it.
+			return index;
 		});
 	};
 }

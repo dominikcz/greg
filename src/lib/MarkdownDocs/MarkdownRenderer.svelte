@@ -25,6 +25,7 @@
         type PluginEntry,
         type RenderHandler,
     } from "./markdownRendererRuntime";
+    import { isolateContainers } from "./remarkContainers.js";
     import {
         parseCodeDirectives,
         decorateHighlightedCodeHtml,
@@ -568,7 +569,7 @@
             return;
         }
         const processor = buildProcessor(baseUrl, docsPrefix);
-        processor.process(stripFrontmatter(markdown)).then((vfile) => {
+        processor.process(isolateContainers(stripFrontmatter(markdown))).then((vfile) => {
             html = String(vfile);
         });
     });

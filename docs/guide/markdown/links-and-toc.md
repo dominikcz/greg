@@ -70,11 +70,19 @@ Each non-empty line inside the block becomes one flex item.
 
 ```md
 [[
-![img A](/some/path/img-a.webp)
-![img B](/some/path/img-b.webp)
-![img C](/some/path/img-c.webp)
+![Greg](/greg-logo.svg){height=80}
+![Svelte](/svelte.svg){height=80}
+![Icon](/favicon.svg){height=80}
 ]]
 ```
+
+Output:
+
+[[
+![Greg](/greg-logo.svg){height=80}
+![Svelte](/svelte.svg){height=80}
+![Icon](/favicon.svg){height=80}
+]]
 
 Use line breaks (Enter) to separate items. Brace syntax (`{...}`) and one-line
 comma-only syntax (for example `[[One, Two]]`) are not supported.

@@ -66,11 +66,19 @@ zawijanym rzędzie. Każda niepusta linia wewnątrz bloku to osobny element flex
 
 ```md
 [[
-![img A](/some/path/img-a.webp)
-![img B](/some/path/img-b.webp)
-![img C](/some/path/img-c.webp)
+![Greg](/greg-logo.svg){height=80}
+![Svelte](/svelte.svg){height=80}
+![Icon](/favicon.svg){height=80}
 ]]
 ```
+
+Wynik:
+
+[[
+![Greg](/greg-logo.svg){height=80}
+![Svelte](/svelte.svg){height=80}
+![Icon](/favicon.svg){height=80}
+]]
 
 Elementy rozdzielaj enterami (nowymi liniami). Składnia z klamrami (`{...}`)
 oraz jednolinijkowa składnia z samymi przecinkami (np. `[[One, Two]]`) nie są wspierane.

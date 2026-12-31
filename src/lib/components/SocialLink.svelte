@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
+    import { SOCIAL_ICONS } from "./socialIcons.js";
 
     type SocialLinkIcon = string | { svg: string };
 
@@ -14,7 +15,7 @@
 
     let el: HTMLAnchorElement | undefined = $state();
 
-    // If the CSS mask for a named icon isn't loaded, fall back to Iconify API
+    // An icon that is neither built in nor defined in CSS comes from the Iconify API.
     onMount(() => {
         const span = el?.children[0];
         if (
@@ -33,6 +34,8 @@
 
     let svgHtml = $derived.by(() => {
         if (typeof icon === "object") return icon.svg;
+        const path = Object.hasOwn(SOCIAL_ICONS, icon) && SOCIAL_ICONS[icon];
+        if (path) return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
         return `<span class="social-icon-${icon}"></span>`;
     });
 

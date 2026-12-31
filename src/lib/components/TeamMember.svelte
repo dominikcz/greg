@@ -1,6 +1,7 @@
 <script lang="ts">
     import Link from "./Link.svelte";
     import SocialLinks from "./SocialLinks.svelte";
+    import { withBaseImage } from "../MarkdownDocs/common";
 
     type SocialLinkIcon = string | { svg: string };
     type SocialLinkItem = {
@@ -32,7 +33,7 @@
 <article class="TeamMember {size}">
     <div class="profile">
         <figure class="avatar">
-            <img class="avatar-img" src={member.avatar} alt={member.name} />
+            <img class="avatar-img" src={withBaseImage(member.avatar)} alt={member.name} />
         </figure>
         <div class="data">
             <h1 class="name">{member.name}</h1>

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { once } from 'node:events';
 import { buildSearchIndex, invalidateSearchIndexCache } from './searchIndexBuilder.js';
+import { stripBase } from './versionPaths.js';
 
 async function writeChunk(target, chunk) {
 	if (target.write(chunk)) return;
@@ -169,6 +170,7 @@ async function writeShardedIndex(outDir, index, logger) {
 export function vitePluginSearchIndex({ docsDir = 'docs', srcDir = '/docs' } = {}) {
 	let resolvedDocsDirs;
 	let resolvedOutDir;
+	let viteBase = '/';
 
 	return {
 		name: 'vite-plugin-search-index',
@@ -177,6 +179,7 @@ export function vitePluginSearchIndex({ docsDir = 'docs', srcDir = '/docs' } = {
 			const dirs = Array.isArray(docsDir) ? docsDir : [docsDir];
 			resolvedDocsDirs = dirs.map(d => resolve(config.root, d));
 			resolvedOutDir = resolveOutputDir(config);
+			viteBase = config.base ?? '/';
 		},
 
 		// Dev-server: answer GET /search-index.json with the cached index
@@ -187,7 +190,9 @@ export function vitePluginSearchIndex({ docsDir = 'docs', srcDir = '/docs' } = {
 			server.watcher.on('unlink', f => { if (f.endsWith('.md')) invalidateSearchIndexCache(); });
 
 			server.middlewares.use(async (req, res, next) => {
-				if (req.url !== '/search-index.json' || req.method !== 'GET') return next();
+				// Runs before Vite's own middleware, so the address still has the site base.
+				const pathname = stripBase((req.url ?? '').split('?')[0], viteBase);
+				if (pathname !== '/search-index.json' || req.method !== 'GET') return next();
 				try {
 					const index = await buildSearchIndex(resolvedDocsDirs, srcDir);
 					res.writeHead(200, {
