@@ -31,9 +31,11 @@
         class?: string;
         width?: number | string;
         height?: number | string;
+        /** By default an image is downloaded when it is about to be seen, so the one for the other theme is not. */
+        loading?: "lazy" | "eager";
     };
 
-    let { image: source, src, dark, alt, class: cls = "", width, height }: Props = $props();
+    let { image: source, src, dark, alt, class: cls = "", width, height, loading = "lazy" }: Props = $props();
 
     const image = $derived.by((): GregImage | undefined => {
         if (source) return withBaseImage(source);
@@ -75,6 +77,7 @@
     {#if isThemePair(image)}
         <img
             class="Image dark {cls}"
+            {loading}
             src={getSrc(image.dark)}
             alt={getAlt(image.dark, image.alt ?? alt)}
             width={getWidth(image.dark, width)}
@@ -82,6 +85,7 @@
         />
         <img
             class="Image light {cls}"
+            {loading}
             src={getSrc(image.light)}
             alt={getAlt(image.light, image.alt ?? alt)}
             width={getWidth(image.light, width)}
@@ -90,6 +94,7 @@
     {:else}
         <img
             class="Image {cls}"
+            {loading}
             src={getSrc(image)}
             alt={getAlt(image, alt)}
             width={getWidth(image, width)}

@@ -93,5 +93,9 @@ Składnia [inline attributes](/guide/markdown/inline-attributes) pozwala dodać 
 | `dark`   | `string?`         | URL obrazu dla ciemnego motywu        |
 | `class`  | `string?`         | Dodatkowe klasy CSS                   |
 | `alt`    | `string?`         | Tekst alternatywny                    |
-| `width`  | `number|string?`  | Szerokość                             |
-| `height` | `number|string?`  | Wysokość                              |
+| `width`  | `number\|string?` | Szerokość                             |
+| `height` | `number\|string?` | Wysokość                              |
+| `loading` | `'lazy'\|'eager'` | Kiedy pobrać obraz; domyślnie `lazy` |
+
+Przy `lazy` przeglądarka pobiera obraz dopiero wtedy, gdy czytelnik się do niego
+zbliża, i tylko ten dla bieżącego motywu. Z `loading="eager"` oba są gotowe od razu.

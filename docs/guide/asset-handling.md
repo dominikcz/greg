@@ -107,3 +107,7 @@ theme, following the theme switch in the header:
 | `alt`    | `string?`         | Alt text                           |
 | `width`  | `number\|string?` | Element width                      |
 | `height` | `number\|string?` | Element height                     |
+| `loading` | `'lazy'\|'eager'` | When to download the image; `lazy` by default |
+
+With `lazy` the browser downloads an image when the reader gets near it, and only
+the one for the current theme. Set `loading="eager"` to have both ready at once.
