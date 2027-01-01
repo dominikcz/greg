@@ -3,6 +3,7 @@
     import Fuse from "fuse.js";
     import gregConfig from "virtual:greg-config";
     import { withBase } from "./common";
+    import { buildFuseResult, escapeHtml } from "./searchResult.js";
     import AiChat from "./AiChat.svelte";
 
     // ── Types ──────────────────────────────────────────────────────────────────
@@ -317,7 +318,7 @@
                 .search(q, { limit: fetchLimit })
                 .filter((res) => isPathInActiveLocale(res.item.id))
                 .slice(0, displayLimit)
-                .map(buildLocalResult);
+                .map(buildFuseResult);
             if (generation !== searchGeneration) return;
             results = localResults;
             selectedIndex = -1;
@@ -364,145 +365,6 @@
                 isSearching = false;
             }
         }
-    }
-
-    // ── Local mode helpers: Fuse.js result → SearchResult ─────────────────────
-
-    function escapeHtml(str: string): string {
-        return str
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
-    }
-
-    /**
-     * Build highlighted HTML from a string and fuse.js index pairs.
-     */
-    function highlightText(text: string, indices: [number, number][]): string {
-        if (!indices?.length) return escapeHtml(text);
-        let html = "";
-        let last = 0;
-        for (const [s, e] of indices) {
-            if (s >= text.length) break;
-            if (s > last) html += escapeHtml(text.slice(last, s));
-            html += `<mark>${escapeHtml(text.slice(s, e + 1))}</mark>`;
-            last = e + 1;
-        }
-        html += escapeHtml(text.slice(last));
-        return html;
-    }
-
-    /**
-     * Extract a ~contextLen char excerpt centred on the first match,
-     * with matched spans wrapped in <mark>.
-     */
-    function getExcerptHtml(
-        text: string,
-        indices: [number, number][],
-        contextLen = 150,
-    ): string {
-        if (!text) return "";
-
-        if (!indices?.length) {
-            return (
-                escapeHtml(text.slice(0, contextLen)) +
-                (text.length > contextLen ? "…" : "")
-            );
-        }
-
-        const firstMatchStart = indices[0][0];
-        const from = Math.max(0, firstMatchStart - 50);
-        const to = Math.min(text.length, from + contextLen);
-        const sliced = text.slice(from, to);
-
-        // Adjust indices to the sliced window
-        const adjusted: [number, number][] = indices
-            .map(([s, e]) => [s - from, e - from] as [number, number])
-            .filter(([s, e]) => e >= 0 && s < sliced.length)
-            .map(
-                ([s, e]) =>
-                    [Math.max(0, s), Math.min(sliced.length - 1, e)] as [
-                        number,
-                        number,
-                    ],
-            );
-
-        const prefix = from > 0 ? "…" : "";
-        const suffix = to < text.length ? "…" : "";
-
-        let html = prefix;
-        let last = 0;
-        for (const [s, e] of adjusted) {
-            if (s > last) html += escapeHtml(sliced.slice(last, s));
-            html += `<mark>${escapeHtml(sliced.slice(s, e + 1))}</mark>`;
-            last = e + 1;
-        }
-        html += escapeHtml(sliced.slice(last)) + suffix;
-        return html;
-    }
-
-    function buildLocalResult(fuseResult: any): SearchResult {
-        const { item, matches = [], score = 1 } = fuseResult;
-
-        // Sort matches by total matched span length (longest = most relevant)
-        const sorted: any[] = [...(matches ?? [])].sort(
-            (a, b) =>
-                b.indices.reduce(
-                    (s: number, [x, y]: number[]) => s + (y - x),
-                    0,
-                ) -
-                a.indices.reduce(
-                    (s: number, [x, y]: number[]) => s + (y - x),
-                    0,
-                ),
-        );
-
-        const titleMatch = sorted.find((m) => m.key === "title");
-        const sectionContent = sorted.find((m) => m.key === "sections.content");
-        const sectionHeading = sorted.find((m) => m.key === "sections.heading");
-
-        let excerptHtml = "";
-        let sectionTitle = "";
-        let sectionAnchor = "";
-
-        if (sectionContent) {
-            const sec = item.sections[sectionContent.refIndex];
-            sectionTitle = sec?.heading ?? "";
-            sectionAnchor = sec?.anchor ?? "";
-            excerptHtml = getExcerptHtml(
-                sectionContent.value,
-                sectionContent.indices,
-            );
-        } else if (sectionHeading) {
-            const sec = item.sections[sectionHeading.refIndex];
-            sectionTitle = sec?.heading ?? "";
-            sectionAnchor = sec?.anchor ?? "";
-            excerptHtml = escapeHtml((sec?.content ?? "").slice(0, 150));
-        } else {
-            // Fallback: beginning of first section
-            excerptHtml = escapeHtml(
-                (item.sections[0]?.content ?? "").slice(0, 150),
-            );
-        }
-
-        const titleHtml = titleMatch
-            ? highlightText(item.title, titleMatch.indices)
-            : escapeHtml(item.title);
-        const sectionTitleHtml = sectionHeading
-            ? highlightText(sectionTitle, sectionHeading.indices)
-            : escapeHtml(sectionTitle);
-
-        return {
-            id: item.id,
-            title: item.title,
-            titleHtml,
-            sectionTitle,
-            sectionTitleHtml,
-            sectionAnchor,
-            excerptHtml,
-            score,
-        };
     }
 
     // ── Keyboard navigation ────────────────────────────────────────────────────

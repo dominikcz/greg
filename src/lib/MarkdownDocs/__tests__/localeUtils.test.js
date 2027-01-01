@@ -3,6 +3,7 @@ import {
     getLocaleEntries,
     getLocaleSwitchItems,
     resolveLocaleForPath,
+    resolveOutline,
 } from '../localeUtils';
 
 describe('localeUtils', () => {
@@ -83,6 +84,15 @@ describe('localeUtils', () => {
         expect(resolved.footer).toEqual({ message: 'Licencja MIT', copyright: 'Copyright' });
         expect(resolved.aside).toBe('left');
         expect(resolved.lastUpdated).toEqual({ text: 'Aktualizacja', formatOptions: { dateStyle: 'short' } });
+    });
+
+    it('labels the outline in the language of the locale', () => {
+        const labelOf = (/** @type {string} */ path, /** @type {any} */ config = locales) =>
+            resolveLocaleForPath(path, '/docs', config, defaults).outlineLabel;
+        expect(labelOf('/docs/guide')).toBe('On this page');
+        expect(labelOf('/docs/pl/guide')).toBe('Na tej stronie');
+        expect(labelOf('/docs/xx/guide', { '/xx/': { lang: 'xx' } })).toBe('On this page');
+        expect(labelOf('/docs/guide', {})).toBe('On this page');
     });
 
     it('maps the active path to another locale and falls back to locale root when missing', () => {
@@ -200,5 +210,24 @@ describe('localeUtils', () => {
                 active: false,
             }),
         ]);
+    });
+});
+
+describe('resolveOutline', () => {
+    const label = 'Na tej stronie';
+
+    it.each([
+        ['the site', undefined, [2, 3], { level: [2, 3], label }],
+        ['the site, with its label', undefined, { level: [2, 4], label: 'Spis' }, { level: [2, 4], label: 'Spis' }],
+        ['the site, with its label only', undefined, { label: 'Spis' }, { level: [2, 3], label: 'Spis' }],
+        ['the page', 'deep', [2, 3], { level: 'deep', label }],
+        ['the page, labelled as the site', 2, { level: [2, 4], label: 'Spis' }, { level: 2, label: 'Spis' }],
+        ['the page, with its own label', { label: 'Tutaj' }, { label: 'Spis' }, { level: [2, 3], label: 'Tutaj' }],
+        ['the page, turning it on', true, false, { level: [2, 3], label }],
+        ['the page, turning it off', false, [2, 3], null],
+        ['the site, turning it off', undefined, false, null],
+        ['nothing', undefined, undefined, null],
+    ])('follows %s', (_name, page, site, expected) => {
+        expect(resolveOutline(/** @type {any} */ (page), /** @type {any} */ (site), label)).toEqual(expected);
     });
 });

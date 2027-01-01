@@ -238,8 +238,8 @@ Currently built-in languages:
 | `en` / `en-US` / `en-GB` … | English |
 | `pl` / `pl-PL` … | Polish |
 
-Built-in strings cover all UI labels: navigation accessibility labels,
-doc footer links, search modal labels, and AI chat labels.
+Built-in strings cover all UI labels: navigation accessibility labels, the
+label of the outline, doc footer links, search modal labels, and AI chat labels.
 
 **Resolution order for every UI string:**
 
@@ -271,7 +271,6 @@ export default {
       themeConfig: {
         nav: [{ text: 'Przewodnik', link: '/guide' }],
         sidebar: [{ text: 'Przewodnik', auto: '/guide' }],
-        outline: { level: [2, 3], label: 'Na tej stronie' },
       },
     },
   },

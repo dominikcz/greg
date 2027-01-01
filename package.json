@@ -41,7 +41,8 @@
     "preview": "node ./bin/greg.js preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:pdf": "vitest run --config vitest.e2e.config.js",
+    "test:e2e": "vitest run --config vitest.e2e.config.js",
+    "test:pdf": "vitest run --config vitest.e2e.config.js src/lib/pdf",
     "fakedocs": "node fakeDocsGenerator/generate_docs.js"
   },
   "devDependencies": {

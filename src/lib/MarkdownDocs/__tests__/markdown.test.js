@@ -746,6 +746,20 @@ describe('remarkImportsBrowser — link normalization', () => {
 		expect(html).toContain('href="/documentation/reference/api"');
 	});
 
+	it.each([
+		['./media#dictation', '/docs/guide/media#dictation'],
+		['./media.md#dictation', '/docs/guide/media#dictation'],
+		['../index.md#top', '/docs#top'],
+		['/guide/media#dictation', '/docs/guide/media#dictation'],
+		['#here', '#here'],
+	])('keeps the anchor of %s', async (url, expected) => {
+		const html = await renderBrowserMarkdown(`[Link](${url})`, {
+			baseUrl: '/docs/guide/start.md',
+			docsPrefix: '/docs',
+		});
+		expect(html).toContain(`href="${expected}"`);
+	});
+
 	it('keeps external links unchanged', async () => {
 		const html = await renderBrowserMarkdown('[VitePress](https://vitepress.dev)', {
 			baseUrl: '/docs/guide/getting-started.md',

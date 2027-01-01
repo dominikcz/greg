@@ -1,4 +1,3 @@
-import { tick } from 'svelte';
 import { flattenMenu, getBreadcrumb } from './docsUtils';
 
 type FlatItem = { label: string; link: string; type: string };
@@ -93,15 +92,6 @@ export function useRouter(
 		/** Resolved .md path suitable for fetch('/docs/guide/page.md'). */
 		get activeMarkdownPath() { return activeMarkdownPath; },
 		navigate,
-		/** Navigate and after content loads scroll to anchor. */
-		navigateWithAnchor(path: string, anchor?: string) {
-			navigate(path, anchor);
-			if (anchor) {
-				tick().then(() => setTimeout(() => {
-					document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-				}, 120));
-			}
-		},
 		/** Returns true when active path corresponds to a markdown page. */
 		isMarkdown(flat: FlatItem[]) {
 			const m = flat.find((x: FlatItem) => x.link === lookupActive);

@@ -1,0 +1,258 @@
+{
+  "format": "greg-search-shards-v1",
+  "createdAt": "2027-01-01T00:43:57.636Z",
+  "shardCount": 32,
+  "totalDocs": 6,
+  "totalBytes": 1290,
+  "files": [
+    {
+      "key": "000",
+      "file": "shard-000.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "001",
+      "file": "shard-001.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "002",
+      "file": "shard-002.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "003",
+      "file": "shard-003.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "004",
+      "file": "shard-004.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "005",
+      "file": "shard-005.json",
+      "docs": 1,
+      "size": 87,
+      "hints": [
+        "home"
+      ]
+    },
+    {
+      "key": "006",
+      "file": "shard-006.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "007",
+      "file": "shard-007.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "008",
+      "file": "shard-008.json",
+      "docs": 1,
+      "size": 278,
+      "hints": [
+        "multimedia",
+        "zdjęcia",
+        "dźwięk",
+        "koniec"
+      ]
+    },
+    {
+      "key": "009",
+      "file": "shard-009.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "010",
+      "file": "shard-010.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "011",
+      "file": "shard-011.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "012",
+      "file": "shard-012.json",
+      "docs": 1,
+      "size": 206,
+      "hints": [
+        "początek",
+        "pierwsze",
+        "uruchomienie"
+      ]
+    },
+    {
+      "key": "013",
+      "file": "shard-013.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "014",
+      "file": "shard-014.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "015",
+      "file": "shard-015.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "016",
+      "file": "shard-016.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "017",
+      "file": "shard-017.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "018",
+      "file": "shard-018.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "019",
+      "file": "shard-019.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "020",
+      "file": "shard-020.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "021",
+      "file": "shard-021.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "022",
+      "file": "shard-022.json",
+      "docs": 1,
+      "size": 119,
+      "hints": [
+        "strona",
+        "główna"
+      ]
+    },
+    {
+      "key": "023",
+      "file": "shard-023.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "024",
+      "file": "shard-024.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "025",
+      "file": "shard-025.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "026",
+      "file": "shard-026.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "027",
+      "file": "shard-027.json",
+      "docs": 1,
+      "size": 262,
+      "hints": [
+        "media",
+        "photos",
+        "dictation",
+        "end"
+      ]
+    },
+    {
+      "key": "028",
+      "file": "shard-028.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "029",
+      "file": "shard-029.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "030",
+      "file": "shard-030.json",
+      "docs": 0,
+      "size": 2,
+      "hints": []
+    },
+    {
+      "key": "031",
+      "file": "shard-031.json",
+      "docs": 1,
+      "size": 286,
+      "hints": [
+        "start",
+        "first",
+        "run",
+        "your",
+        "list"
+      ]
+    }
+  ]
+}

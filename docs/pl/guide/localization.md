@@ -243,7 +243,7 @@ Aktualnie dostępne języki wbudowane:
 | `pl` / `pl-PL` … | Polski |
 
 Wbudowane napisy obejmują wszystkie etykiety UI: etykiety dostępności
-nawigacji, linki stopki strony, etykiety okna wyszukiwania
+nawigacji, etykietę spisu „Na tej stronie”, linki stopki strony, etykiety okna wyszukiwania
 i etykiety czatu AI.
 
 **Kolejność rozwiązywania każdego napisu UI:**
@@ -276,7 +276,6 @@ export default {
       themeConfig: {
         nav: [{ text: 'Przewodnik', link: '/guide' }],
         sidebar: [{ text: 'Przewodnik', auto: '/guide' }],
-        outline: { level: [2, 3], label: 'Na tej stronie' },
       },
     },
   },

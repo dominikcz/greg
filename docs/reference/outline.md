@@ -44,6 +44,10 @@ Pass the `outline` prop to `<MarkdownDocs>`:
 | `'deep'`           | Same as `[2, 6]`                                                                |
 | `{ level, label }` | Object form — `level` follows the rules above; `label` overrides "On this page" |
 
+Without a `label` the panel is named in the language of the locale (`lang`), if it
+is one of the [built-in ones](/guide/localization#built-in-locale-strings). A page
+that sets only its levels in the frontmatter keeps the label of the site.
+
 
 ## Scrollspy behaviour
 

@@ -20,7 +20,8 @@
 
 import path from 'node:path';
 import Fuse from 'fuse.js';
-import { buildSearchIndex, buildFuseResult, invalidateSearchIndexCache } from './searchIndexBuilder.js';
+import { buildSearchIndex, invalidateSearchIndexCache } from './searchIndexBuilder.js';
+import { buildFuseResult } from './searchResult.js';
 
 const FUSE_OPTIONS = {
 	includeScore: true,

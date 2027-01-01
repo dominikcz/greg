@@ -238,6 +238,8 @@ type SearchLocaleEntry = {
  *  (the locale key is unknown at definition time and injected on retrieval). */
 type BuiltInLocaleThemeConfig = Omit<LocaleThemeConfig, "search"> & {
     search?: SearchLocaleEntry;
+    /** Used where `outline` has no label of its own. */
+    outlineLabel?: string;
 };
 
 const BUILT_IN_LOCALE_STRINGS: Record<string, BuiltInLocaleThemeConfig> = {
@@ -250,6 +252,7 @@ const BUILT_IN_LOCALE_STRINGS: Record<string, BuiltInLocaleThemeConfig> = {
         lightModeSwitchTitle: "Switch to light theme",
         darkModeSwitchTitle: "Switch to dark theme",
         lastUpdatedText: "Last updated:",
+        outlineLabel: "On this page",
         docFooter: { prev: "Previous page", next: "Next page" },
         search: {
             button: { buttonText: "Search...", buttonAriaLabel: "Search" },
@@ -284,6 +287,7 @@ const BUILT_IN_LOCALE_STRINGS: Record<string, BuiltInLocaleThemeConfig> = {
         lightModeSwitchTitle: "Przełącz na jasny motyw",
         darkModeSwitchTitle: "Przełącz na ciemny motyw",
         lastUpdatedText: "Ostatnia aktualizacja:",
+        outlineLabel: "Na tej stronie",
         docFooter: { prev: "Poprzednia strona", next: "Następna strona" },
         search: {
             button: { buttonText: "Szukaj...", buttonAriaLabel: "Wyszukiwarka" },
@@ -313,7 +317,10 @@ const BUILT_IN_LOCALE_STRINGS: Record<string, BuiltInLocaleThemeConfig> = {
 
 /** Returns built-in locale strings as a proper LocaleThemeConfig, with the
  *  search locale entry nested under the given localeKey. */
-function getBuiltInThemeConfig(lang?: string, localeKey = "/"): LocaleThemeConfig {
+function getBuiltInThemeConfig(
+    lang?: string,
+    localeKey = "/",
+): LocaleThemeConfig & Pick<BuiltInLocaleThemeConfig, "outlineLabel"> {
     if (!lang) return {};
     const normalized = lang.toLowerCase();
     const base = normalized.split("-")[0];
@@ -554,6 +561,7 @@ export function resolveLocaleForPath(
         nav: normalizedNav,
         sidebar: normalizedSidebar,
         outline: mergedThemeConfig.outline ?? defaults.outline,
+        outlineLabel: builtInThemeConfig.outlineLabel ?? "On this page",
         lastUpdatedText: mergedThemeConfig.lastUpdatedText,
         langMenuLabel: mergedThemeConfig.langMenuLabel ?? defaults.langMenuLabel,
         sidebarMenuLabel: mergedThemeConfig.sidebarMenuLabel ?? defaults.sidebarMenuLabel,
@@ -592,6 +600,27 @@ export function resolveLocaleForPath(
         aiClearChatLabel: modal?.ai?.clearChatLabel ?? defaults.aiClearChatLabel,
         aiSendLabel: modal?.ai?.sendLabel ?? defaults.aiSendLabel,
         entries,
+    };
+}
+
+/**
+ * The outline of a page: its own `outline`, or else that of the site. A page that sets only the
+ * levels keeps the label of the site. `null` when there is none to show.
+ */
+export function resolveOutline(
+    page: OutlineOption | boolean | null | undefined,
+    site: OutlineOption | boolean | null | undefined,
+    defaultLabel: string,
+): { level: OutlineLevel; label: string } | null {
+    const read = (value: typeof page): { level?: OutlineLevel; label?: string } => {
+        if (value === true || value === null || value === undefined) return {};
+        return typeof value === "object" && !Array.isArray(value) ? value : { level: value };
+    };
+    const chosen = page === undefined ? site : page;
+    if (chosen === false || chosen === null || chosen === undefined) return null;
+    return {
+        level: read(chosen).level ?? [2, 3],
+        label: read(chosen).label ?? read(site).label ?? defaultLabel,
     };
 }
 

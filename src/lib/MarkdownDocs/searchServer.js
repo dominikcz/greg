@@ -31,7 +31,7 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { statSync } from 'node:fs';
-import { buildFuseResult } from './searchIndexBuilder.js';
+import { buildFuseResult } from './searchResult.js';
 import { loadGregConfig } from './loadGregConfig.js';
 import Fuse from 'fuse.js';
 

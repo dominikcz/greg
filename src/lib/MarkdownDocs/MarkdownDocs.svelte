@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { tick, type Snippet } from "svelte";
+    import { onMount, tick, type Snippet } from "svelte";
     import DocsNavigation from "./DocsNavigation.svelte";
     import DrawerNav from "./DrawerNav.svelte";
     import DocsSiteHeader from "./DocsSiteHeader.svelte";
@@ -17,6 +17,7 @@
     import CarbonAds from "../components/CarbonAds.svelte";
     import Outline from "./Outline.svelte";
     import { useRouter } from "./useRouter.svelte";
+    import { scrollToAnchor } from "./anchorScroll.js";
     import { resolveBook } from "../pdf/resolveBook.js";
     import {
         buildRefTargets,
@@ -47,6 +48,7 @@
         getLocaleSwitchItems,
         normalizeLocaleKey,
         resolveLocaleForPath,
+        resolveOutline,
     } from "./localeUtils";
     import { setDocsHref } from "./docsHref";
     import { withBase, withBaseImage, withoutBase, normalizePath as normalizeSrcDir, pathConfig } from "./common";
@@ -410,27 +412,6 @@
         window.location.assign(`${withBase(targetPath)}${search}${hash}`);
     }
 
-    // -- Outline -----------------------------------------------------------------
-    function normalizeOutline(
-        o: OutlineOption | boolean | undefined | null,
-    ): { level: OutlineLevel; label: string } | null {
-        if (o === false || o === null || o === undefined) return null;
-        if (o === true)
-            return { level: [2, 3] as [number, number], label: "On this page" };
-        if (
-            typeof o === "object" &&
-            !Array.isArray(o) &&
-            ("level" in o || "label" in o)
-        ) {
-            const oo = o as { level?: OutlineLevel; label?: string };
-            return {
-                level: oo.level ?? ([2, 3] as [number, number]),
-                label: oo.label ?? "On this page",
-            };
-        }
-        return { level: o as OutlineLevel, label: "On this page" };
-    }
-
     let mainEl = $state<HTMLElement | undefined>(undefined);
 
     // -- Modules -----------------------------------------------------------------
@@ -723,16 +704,34 @@
     }
     setDocsHref(docsHref);
 
-    function navigateInternal(path: string) {
-        router.navigate(withBase(applyCurrentVersionPrefix(path)));
+    let stopScrolling = () => {};
+    /** Waits for the section if the page is still being loaded. */
+    function goToAnchor(anchor: string | undefined, behavior: ScrollBehavior) {
+        stopScrolling();
+        if (mainEl) stopScrolling = scrollToAnchor(mainEl, anchor, behavior);
     }
 
-    function navigateInternalWithAnchor(path: string, anchor?: string) {
-        router.navigateWithAnchor(
-            withBase(applyCurrentVersionPrefix(path)),
-            anchor,
-        );
+    function navigateInternal(path: string) {
+        void navigateInternalWithAnchor(path);
     }
+
+    async function navigateInternalWithAnchor(path: string, anchor?: string) {
+        stopScrolling();
+        const previous = router.active;
+        router.navigate(withBase(applyCurrentVersionPrefix(path)), anchor);
+        const active = router.active;
+        // The page being left may have a section of the same name.
+        await tick();
+        if (router.active !== active) return;
+        goToAnchor(anchor, active === previous ? "smooth" : "instant");
+    }
+
+    async function goToAddressAnchor() {
+        stopScrolling();
+        await tick();
+        goToAnchor(window.location.hash, "instant");
+    }
+    onMount(goToAddressAnchor);
 
     const SEARCH_HIGHLIGHT_STORAGE_KEY = "greg-search-highlight";
 
@@ -1487,11 +1486,11 @@
 
     /** Page-level outline: reads `outline` from active page frontmatter, falls back to global setting. */
     const outlineNorm = $derived(
-        activeFrontmatter?.outline !== undefined
-            ? normalizeOutline(
-                  activeFrontmatter.outline as OutlineOption | boolean,
-              )
-            : normalizeOutline(outline),
+        resolveOutline(
+            activeFrontmatter?.outline,
+            outline,
+            localeContext.outlineLabel,
+        ),
     );
 
     /** Auto prev/next from sidebar order; overridable per-page via frontmatter. */
@@ -1642,7 +1641,13 @@
     }
 </script>
 
-<svelte:window onkeydown={closeMenuOnEscape} onpopstate={() => (menuOpen = false)} />
+<svelte:window
+    onkeydown={closeMenuOnEscape}
+    onpopstate={() => {
+        menuOpen = false;
+        void goToAddressAnchor();
+    }}
+/>
 
 {#snippet pageStart()}
     {#if breadcrumb && activeLayout !== "home"}

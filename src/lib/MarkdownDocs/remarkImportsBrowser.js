@@ -123,8 +123,7 @@ function expandAliasInUrls(node, currentDirUrl, docsPrefix, siteBase) {
         if (node.url.startsWith('#')) return;
         if (EXTERNAL_URL_RE.test(node.url)) return;
         if (!node.data?.hProperties?.target) {
-            const resolved = resolveImportUrl(node.url, currentDirUrl, docsPrefix, siteBase);
-            node.url = normalizeInternalLinkUrl(resolved);
+            node.url = resolveLinkUrl(node.url, currentDirUrl, docsPrefix, siteBase);
         }
     }
     if (node.type === 'image' && typeof node.url === 'string') {

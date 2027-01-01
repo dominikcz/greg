@@ -35,6 +35,10 @@ Panel **Outline** jest widoczny po prawej stronie stron dokumentacji. Pokazuje l
 | `'deep'`           | to samo co `[2, 6]` |
 | `{ level, label }` | obiekt z poziomem i etykietą |
 
+Bez `label` panel ma nazwę w języku locale (`lang`), jeśli jest to jeden z
+[wbudowanych](/guide/localization#wbudowane-napisy-ui). Strona, która we
+frontmatterze ustawia same poziomy, zachowuje etykietę ustawioną dla całego serwisu.
+
 ## Scrollspy
 
 Aktywny link Outline aktualizuje się podczas scrollowania. Nagłówek jest aktywny, gdy znajdzie się w odległości ok. 72 px od górnej krawędzi treści.
