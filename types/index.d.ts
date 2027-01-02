@@ -367,6 +367,17 @@ export type GregConfig = {
     /** Show a "Back to top" button. Default: true. */
     backToTop?: boolean;
     /**
+     * Widest the content of a page may get, as a CSS length, e.g. '1200px'.
+     * On larger screens it is centred. The home page has its own limit.
+     * Default: no limit.
+     */
+    contentMaxWidth?: string;
+    /**
+     * Widest an image in the content may get, as a CSS length, e.g. '900px'.
+     * The preview opened with a click is not limited. Default: no limit.
+     */
+    imageMaxWidth?: string;
+    /**
      * Show last-modified date below content.
      *   true  – default format, browser locale
      *   object – full control: { text?, locale?, formatOptions? }

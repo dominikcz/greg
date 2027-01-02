@@ -186,6 +186,22 @@ Controls the right-side **Outline** (on-this-page) panel.
 <MarkdownDocs srcDir="/" version="1.0.0" outline="deep" />
 ```
 
+### `contentMaxWidth`
+
+- **Type:** `string | undefined`
+- **Default:** `undefined` (no limit)
+
+Widest the content of a page may get, as a CSS length, for example `'1200px'`.
+See [Large screens](/reference/theme#large-screens).
+
+### `imageMaxWidth`
+
+- **Type:** `string | undefined`
+- **Default:** `undefined` (no limit)
+
+Widest an image in the content may get, as a CSS length, for example `'900px'`.
+See [Large screens](/reference/theme#large-screens).
+
 ### `carbonAds`
 
 - **Type:** `{ code: string; placement: string } | undefined`

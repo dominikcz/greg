@@ -177,6 +177,22 @@ Steruje prawym panelem **Outline**.
 <MarkdownDocs srcDir="/" version="1.0.0" outline="deep" />
 ```
 
+### `contentMaxWidth`
+
+- **Typ:** `string | undefined`
+- **Domyślnie:** `undefined` (bez limitu)
+
+Największa szerokość treści strony, jako długość w CSS, na przykład `'1200px'`.
+Zobacz [Duże ekrany](./theme#duże-ekrany).
+
+### `imageMaxWidth`
+
+- **Typ:** `string | undefined`
+- **Domyślnie:** `undefined` (bez limitu)
+
+Największa szerokość obrazka w treści, jako długość w CSS, na przykład `'900px'`.
+Zobacz [Duże ekrany](./theme#duże-ekrany).
+
 ### `carbonAds`
 
 - **Typ:** `{ code: string; placement: string } | undefined`

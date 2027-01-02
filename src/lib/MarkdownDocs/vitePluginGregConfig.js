@@ -17,6 +17,8 @@
  *   carbonAds    { code, placement } | null
  *   breadcrumb   boolean          – show breadcrumb above content
  *   backToTop    boolean          – show Back To Top button
+ *   contentMaxWidth string        – widest the content may get, as a CSS length (default: no limit)
+ *   imageMaxWidth   string        – widest an image in the content may get, as a CSS length (default: no limit)
  *   lastModified boolean          – show last-modified date below content
  *   locales      Record<string, LocaleConfig> – VitePress-style locale map
  *   sidebar      'auto' | SidebarItem[]

@@ -124,6 +124,10 @@
         breadcrumb?: boolean;
         /** Show Back To Top button. */
         backToTop?: boolean;
+        /** Widest the content may get, as a CSS length. Default: no limit. */
+        contentMaxWidth?: string;
+        /** Widest an image in the content may get, as a CSS length. Default: no limit. */
+        imageMaxWidth?: string;
         /** Show the file's last-modified date below content (doc layout only).
          * `true`  ďż˝ uses default format `{ dateStyle: 'medium' }` and browser locale.
          * Object  ďż˝ `{ text?, locale?, formatOptions? }` for full control.
@@ -241,6 +245,8 @@
         shiki = (gregConfig as any).shiki ?? {},
         breadcrumb = (gregConfig as any).breadcrumb ?? false,
         backToTop = (gregConfig as any).backToTop ?? false,
+        contentMaxWidth = (gregConfig as any).contentMaxWidth,
+        imageMaxWidth = (gregConfig as any).imageMaxWidth,
         lastModified: globalLastModified = (gregConfig as any).lastModified ?? false,
         sidebar: globalSidebar = (gregConfig as any).sidebar ?? "auto",
         nav: globalNav = (gregConfig as any).nav ?? [],
@@ -1801,6 +1807,8 @@
     class="greg"
     data-theme={theme}
     data-external-link-icon={externalLinkIcon ? "true" : "false"}
+    style:--greg-content-max-width={contentMaxWidth}
+    style:--greg-image-max-width={imageMaxWidth}
     onmousemove={sp.onMouseMove}
     onmouseup={sp.onMouseUp}
     onclick={handleCodeGroupClick}
@@ -2197,6 +2205,14 @@
             margin-bottom: 0.5rem;
             color: var(--greg-color);
         }
+    }
+
+    /* The home page has its own limit. */
+    main:not(.layout-home) > :global(*) {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: var(--greg-content-max-width, none);
+        margin-inline: auto;
     }
 
     /* As wide as the features above it. */

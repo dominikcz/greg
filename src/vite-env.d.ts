@@ -10,6 +10,8 @@ declare module 'virtual:greg-frontmatter' {
         title?: string;
         order?: number;
         layout?: 'doc' | 'home' | 'page';
+        /** Written into the page by `greg build:static`. Default: its first paragraph. */
+        description?: string;
         /** `mdsvex` compiles the page as a Svelte component. */
         renderer?: 'runtime' | 'mdsvex';
         hero?: {
@@ -189,6 +191,10 @@ declare module 'virtual:greg-config' {
         carbonAds?: { code: string; placement: string };
         breadcrumb?: boolean;
         backToTop?: boolean;
+        /** Widest the content may get, as a CSS length. Default: no limit. */
+        contentMaxWidth?: string;
+        /** Widest an image in the content may get, as a CSS length. Default: no limit. */
+        imageMaxWidth?: string;
         /** `true` = show with default format; object = `{ text?, locale?, formatOptions? }` for full control. */
         lastModified?: boolean | { text?: string; locale?: string; formatOptions?: Intl.DateTimeFormatOptions };
         i18nRouting?: boolean;

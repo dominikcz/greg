@@ -163,6 +163,8 @@ async function hasVersioningBuildConfig() {
 }
 
 function resolveSiteOutDir(config) {
+    // As in vitePluginGregConfig, which tells Vite where to build.
+    if (process.env.GREG_OUT_DIR) return process.env.GREG_OUT_DIR;
     return String(config?.outDir || DEFAULT_OUTPUT_BASE_DIR).trim() || DEFAULT_OUTPUT_BASE_DIR;
 }
 

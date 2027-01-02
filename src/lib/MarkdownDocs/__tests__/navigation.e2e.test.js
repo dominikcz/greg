@@ -142,6 +142,52 @@ describe.runIf(browser)('navigation (end to end)', () => {
 		}
 	});
 
+	it('keeps the content within `contentMaxWidth`, in the middle of a wide screen', async () => {
+		/** Space on the left and on the right of the content, and of what is under it. */
+		const measure = () =>
+			main().evaluate((/** @type {HTMLElement} */ pane) =>
+				['.markdown-body', '.prev-next'].map((selector) => {
+					const part = /** @type {HTMLElement} */ (pane.querySelector(selector));
+					const left = part.getBoundingClientRect().left - pane.getBoundingClientRect().left;
+					const right = pane.clientWidth - left - part.offsetWidth;
+					return { width: part.offsetWidth, left, right };
+				}),
+			);
+		await page.setViewportSize({ width: 2600, height: 900 });
+		await page.goto(`${site}guide/start`);
+		await main().locator('.prev-next').waitFor();
+		for (const { width, left, right } of await measure()) {
+			expect(width).toBe(900);
+			expect(left).toBeGreaterThan(200);
+			expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
+		}
+
+		await page.setViewportSize({ width: 390, height: 800 });
+		for (const { left, right } of await measure()) expect([left, right]).toEqual([16, 16]);
+	});
+
+	it('keeps images within `imageMaxWidth`, but not the preview of one', async () => {
+		await page.setViewportSize({ width: 2600, height: 900 });
+		await page.goto(`${site}guide/start`);
+		const images = ['Wide', 'Wide component'].map((name) => main().getByAltText(name, { exact: true }));
+		const widths = async () => {
+			const boxes = [];
+			for (const image of images) boxes.push(Math.round((await image.boundingBox())?.width ?? 0));
+			return boxes;
+		};
+		await images[0].waitFor();
+		await expect.poll(widths).toEqual([600, 600]);
+
+		await images[0].click();
+		const preview = page.getByRole('dialog').getByRole('img');
+		await expect.poll(async () => (await preview.boundingBox())?.width).toBeGreaterThan(1400);
+		await page.keyboard.press('Escape');
+
+		await page.setViewportSize({ width: 390, height: 800 });
+		const space = await main().locator('.markdown-body').evaluate((/** @type {HTMLElement} */ body) => body.clientWidth);
+		await expect.poll(widths).toEqual([space, space]);
+	});
+
 	it('marks in a found heading only what was searched for', async () => {
 		await page.goto(`${site}guide/start`);
 		await main().getByRole('heading', { name: 'First run' }).waitFor();

@@ -57,6 +57,8 @@ All visual properties are controlled through CSS custom properties defined on
 | `--greg-accent`            | `#646cff`     | Primary brand / accent colour   |
 | `--greg-accent-light`      | `#ececf5`     | Soft accent (hover backgrounds) |
 | `--greg-header-height`     | `3.5rem`      | Top header height               |
+| `--greg-content-max-width` | *(no limit)*  | Widest the content may get      |
+| `--greg-image-max-width`   | *(no limit)*  | Widest an image may get         |
 
 ### Navigation
 
@@ -130,6 +132,34 @@ Hover visuals are controlled by splitter-specific CSS variables
 `--greg-splitter-active-handler-background`,
 `--greg-splitter-active-handler-color`), so you can style it independently of the
 global accent token.
+
+
+## Large screens
+
+By default the content takes all the space between the sidebar and the outline.
+On very wide screens this makes lines hard to read and enlarges images shown at
+full width. Set a limit in `greg.config.js`, and the content is centred once
+there is more space:
+
+```js
+export default {
+  contentMaxWidth: '1200px',
+}
+```
+
+To keep the full width for text and tables, and limit only images, use
+`imageMaxWidth`. An image opened with a click still takes the whole window.
+
+```js
+export default {
+  imageMaxWidth: '900px',
+}
+```
+
+Both can be used together, and both can be set in CSS too, with
+`--greg-content-max-width` and `--greg-image-max-width`; the options win over
+them. `contentMaxWidth` does not apply to pages with `layout: home`, which have a
+limit of their own.
 
 
 ## Small screens

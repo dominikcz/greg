@@ -30,16 +30,33 @@ dist/
 
 ## Static route generation
 
-If your hosting does not support SPA fallback rules, you can pre-generate
-`index.html` copies for every docs route:
+By default every address of the site has to be answered with `index.html`. If your
+hosting cannot do that, build the site with a file for every page:
 
 ```sh
 greg build:static
 ```
 
-This runs `vite build` followed by a post-processing step that copies
-`dist/index.html` to `dist/<route>/index.html` for every known page.
-The result works on any static file server without rewrite configuration.
+This runs `vite build` and then writes `dist/<route>/index.html` for every known
+page. The result works on any static file server without rewrite configuration.
+
+Each file carries the title, description and language of its page, so search
+engines and previews of links in chats show the right ones. The content itself is
+still rendered in the browser.
+
+The description is taken from the first of these that is there:
+
+1. `description` in the frontmatter of the page,
+2. `hero.tagline`, on a home page,
+3. the first paragraph above the sections of the page,
+4. `description` of the locale in `greg.config.js`, or the one in your `index.html`.
+
+```yaml
+---
+title: Getting started
+description: Install Greg and write your first page.
+---
+```
 
 
 ## Markdown export
@@ -125,18 +142,17 @@ Add a `vercel.json` at the project root:
 
 ## GitHub Pages
 
-GitHub Pages does not natively support SPA fallback. The common workaround is:
+GitHub Pages does not support an SPA fallback, so build the site with
+[`greg build:static`](#static-route-generation). Every page then has a file of its
+own and direct links work.
 
-1. Copy `dist/index.html` → `dist/404.html` after the build.
-2. Add a redirect script in `404.html` to restore the original URL and reload.
+For a project site such as `https://<user>.github.io/<repo>/`, set `base` in
+`greg.config.js` to `/<repo>/` (leave `docsBase` empty — it is resolved relative
+to `base`), then publish the generated `dist/` directory with
+[GitHub Actions](https://vite.dev/guide/static-deploy#github-pages).
 
-Alternatively, use [GitHub Actions + a custom workflow](https://vitejs.dev/guide/static-deploy#github-pages) with the approach above.
-
-For a docs site, `greg build:static` generates an `index.html` for every Markdown
-route, so direct links work without an SPA fallback. For a project site such as
-`https://<user>.github.io/<repo>/`, set `base` in `greg.config.js` to `/<repo>/`
-(leave `docsBase` empty — it is resolved relative to `base`), then publish the
-generated `dist/` directory with GitHub Actions.
+An address without a page gets the 404 page of GitHub. To show that of Greg
+instead, copy `dist/index.html` to `dist/404.html` after the build.
 
 
 ## Base path

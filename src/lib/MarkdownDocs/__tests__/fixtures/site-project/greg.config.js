@@ -4,6 +4,8 @@ export default {
     srcDir: 'docs',
     docsBase: '',
     mainTitle: 'Fixture Site',
+    contentMaxWidth: '900px',
+    imageMaxWidth: '600px',
     search: { provider: 'local', fuzzy: { minMatchCharLength: 2 } },
     locales: {
         '/': { lang: 'en-US', label: 'English' },

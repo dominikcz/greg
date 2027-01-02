@@ -222,7 +222,8 @@
 
     .markdown-image-thumb img {
         display: block;
-        max-width: 100%;
+        box-sizing: border-box;
+        max-width: min(100%, var(--greg-image-max-width, 100%));
         max-height: 220px;
         width: auto;
         border-radius: 8px;

@@ -46,6 +46,8 @@ Wszystkie właściwości wizualne kontrolujesz zmiennymi CSS na `:root` (light) 
 | `--greg-accent`            | `#646cff`        | Kolor akcentu                 |
 | `--greg-accent-light`      | `#ececf5`        | Miękki akcent (np. hover)     |
 | `--greg-header-height`     | `3.5rem`         | Wysokość górnego nagłówka     |
+| `--greg-content-max-width` | *(bez limitu)*   | Największa szerokość treści   |
+| `--greg-image-max-width`   | *(bez limitu)*   | Największa szerokość obrazka  |
 
 ### Nawigacja
 
@@ -113,6 +115,33 @@ Uchwyt splittera używa wyśrodkowanej ikony `EllipsisVertical` z
 
 Styl hovera splittera kontrolują dedykowane zmienne `--greg-splitter-*`, więc
 możesz stylować go niezależnie od globalnego koloru akcentu.
+
+## Duże ekrany
+
+Domyślnie treść zajmuje całe miejsce między sidebarem a spisem „Na tej stronie".
+Na bardzo szerokich ekranach wiersze robią się przez to trudne do czytania,
+a obrazki na pełną szerokość są powiększane. Limit ustawisz w `greg.config.js`;
+gdy miejsca jest więcej, treść jest wyśrodkowana:
+
+```js
+export default {
+  contentMaxWidth: '1200px',
+}
+```
+
+Jeśli tekst i tabele mają zachować pełną szerokość, a ograniczyć chcesz tylko
+obrazki, użyj `imageMaxWidth`. Obrazek otwarty kliknięciem nadal zajmuje całe okno.
+
+```js
+export default {
+  imageMaxWidth: '900px',
+}
+```
+
+Obu opcji można użyć razem. Obie da się też ustawić w CSS zmiennymi
+`--greg-content-max-width` i `--greg-image-max-width`; opcje mają przed nimi
+pierwszeństwo. `contentMaxWidth` nie dotyczy stron z `layout: home`, które mają
+własny limit.
 
 ## Małe ekrany
 

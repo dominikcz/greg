@@ -95,7 +95,7 @@
     }
 
     img {
-        max-width: 100%;
+        max-width: min(100%, var(--greg-image-max-width, 100%));
         border-style: none;
     }
 

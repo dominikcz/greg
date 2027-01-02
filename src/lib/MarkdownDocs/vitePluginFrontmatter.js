@@ -27,7 +27,7 @@ const COMPILED_ID = 'virtual:greg-compiled-pages';
 const RESOLVED_COMPILED_ID = '\0' + COMPILED_ID;
 
 /** Extract the YAML block between the first pair of `---` lines. */
-function parseFrontmatter(content) {
+export function parseFrontmatter(content) {
     const m = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
     if (!m) return {};
     try {

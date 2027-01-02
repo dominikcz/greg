@@ -26,15 +26,34 @@ dist/
 
 ## Generowanie statycznych tras
 
-Jeśli hosting nie wspiera fallbacku SPA, możesz wygenerować kopie `index.html` dla każdej trasy:
+Domyślnie serwer musi na każdy adres serwisu odpowiadać plikiem `index.html`.
+Jeśli hosting tego nie potrafi, zbuduj serwis z osobnym plikiem dla każdej strony:
 
 ```sh
 greg build:static
 ```
 
-Polecenie uruchamia `vite build`, a następnie kopiuje `dist/index.html` do
-`dist/<route>/index.html` dla każdej znanej strony. Dzięki temu działa to nawet
-na prostym hostingu statycznym bez reguł przepisywania.
+Polecenie uruchamia `vite build`, a następnie zapisuje `dist/<route>/index.html`
+dla każdej znanej strony. Działa to nawet na prostym hostingu statycznym bez
+reguł przepisywania.
+
+Każdy plik zawiera tytuł, opis i język swojej strony, więc wyszukiwarki i podglądy
+linków w komunikatorach pokazują właściwe dane. Sama treść nadal powstaje
+w przeglądarce.
+
+Opis pochodzi z pierwszego z tych miejsc, w którym jest podany:
+
+1. `description` we frontmatterze strony,
+2. `hero.tagline` na stronie głównej,
+3. pierwszy akapit przed śródtytułami strony,
+4. `description` języka w `greg.config.js` albo opis z Twojego `index.html`.
+
+```yaml
+---
+title: Pierwsze kroki
+description: Zainstaluj Grega i napisz pierwszą stronę.
+---
+```
 
 ## Eksport Markdown
 
@@ -115,12 +134,17 @@ Dodaj `vercel.json` w katalogu głównym projektu:
 
 ## GitHub Pages
 
-GitHub Pages natywnie nie wspiera fallbacku SPA. Typowy workaround:
+GitHub Pages nie wspiera fallbacku SPA, więc zbuduj serwis poleceniem
+[`greg build:static`](#generowanie-statycznych-tras). Każda strona ma wtedy własny
+plik i linki do niej działają.
 
-1. Skopiuj `dist/index.html` do `dist/404.html` po buildzie.
-2. Dodaj skrypt przekierowujący w `404.html`, który odtwarza oryginalny URL.
+Dla strony projektu, np. `https://<user>.github.io/<repo>/`, ustaw `base`
+w `greg.config.js` na `/<repo>/` (`docsBase` zostaw puste, bo jest liczone względem
+`base`), a potem opublikuj katalog `dist/` przez
+[GitHub Actions](https://vite.dev/guide/static-deploy#github-pages).
 
-Alternatywnie użyj [GitHub Actions i dedykowanego workflow](https://vitejs.dev/guide/static-deploy#github-pages) z powyższym podejściem.
+Pod adresem, który nie ma strony, GitHub pokaże własną stronę 404. Jeśli wolisz tę
+z Grega, po buildzie skopiuj `dist/index.html` do `dist/404.html`.
 
 ## Base path
 
